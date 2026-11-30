@@ -466,10 +466,13 @@ const announce = t => { const seq = ++liveSeq; acLive.textContent = ''; requestA
 let acOwner = null, acItems = [], acIdx = -1;
 const acClose = () => {
   acMenu.onfocusout = null; // removing a focused option must not count as leaving the field
-  acOwner?.setAttribute('aria-expanded', 'false'); acOwner?.removeAttribute('aria-activedescendant');
+  acOwner?.setAttribute('aria-expanded', 'false'); acOwner?.removeAttribute('aria-activedescendant'); acOwner?.style.removeProperty('anchor-name');
   acMenu.classList.remove('open'); acMenu.replaceChildren(); acLive.textContent = ''; liveSeq++; acOwner = null; acItems = []; acIdx = -1;
 };
+// In browsers without CSS anchor positioning, acPlace() computes the menu position on open and again on every scroll and resize.
+const ANCHORED = CSS.supports('position-area: block-end');
 const acPlace = f => {
+  if (ANCHORED) { f.style.setProperty('anchor-name', '--ac'); return; }
   const r = f.getBoundingClientRect(), z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1;
   acMenu.style.left = r.left / z + 'px'; acMenu.style.width = r.width / z + 'px';
   const spaceBelow = innerHeight - r.bottom;
@@ -480,8 +483,10 @@ const acMark = i => {
   acIdx = i; acOwner.setAttribute('aria-activedescendant', 'ac-opt-' + i);
   [...acMenu.children].forEach((el, j) => { el.classList.toggle('on', j === i); el.setAttribute('aria-selected', j === i); });
 };
-addEventListener('scroll', () => { if (acOwner) acPlace(acOwner); }, true);
-addEventListener('resize', () => { if (acOwner) acPlace(acOwner); });
+if (!ANCHORED) {
+  addEventListener('scroll', () => { if (acOwner) acPlace(acOwner); }, true);
+  addEventListener('resize', () => { if (acOwner) acPlace(acOwner); });
+}
 // f is the input. find() returns the results or a promise of them, or null when there is nothing to look up yet.
 // label(r) gives {title, sub}, and choose(r) does what picking it means.
 // A field with suggestions keeps only a picked answer, so the results count one spelling. Typing searches, and leaving the field
@@ -624,7 +629,7 @@ const posterBlob = async () => {
   }
   throw new Error(`браузеру не хватило памяти на картинку ${W}×${H}`);
 };
-const posterFailed = err => alert('Не получилось собрать анкету: ' + err.message);
+const posterFailed = err => tell('Не получилось собрать анкету: ' + err.message);
 
 // One poster at a time per button. A second click or Enter while it draws does nothing. run() starts in this same tick, so the click still counts as the user's gesture.
 const busy = (btn, run) => { if (btn.getAttribute('aria-busy')) return; btn.setAttribute('aria-busy', 'true'); run().finally(() => btn.removeAttribute('aria-busy')); };
@@ -639,7 +644,7 @@ document.getElementById('copy').onclick = ev => { const b = ev.currentTarget; bu
     // the promise goes straight into ClipboardItem so Safari keeps the user gesture
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': posterBlob() })]);
     copied(b, 'Скопировать PNG', 'Постер скопирован');
-  } catch (err) { alert('Браузер не дал скопировать картинку, скачай PNG.\n' + err); }
+  } catch (err) { tell('Браузер не дал скопировать картинку, скачай PNG.\n' + err); }
 }); };
 let previewUrl;
 pv.parentElement.onclick = ev => busy(ev.currentTarget, () => posterBlob().then(b => {
@@ -648,8 +653,8 @@ pv.parentElement.onclick = ev => busy(ev.currentTarget, () => posterBlob().then(
   dlg.querySelector('img').src = previewUrl; dlg.showModal();
 }).catch(posterFailed));
 
-document.getElementById('reset').onclick = () => {
-  if (!confirm('Удалить все картинки и подписи?')) return;
+document.getElementById('reset').onclick = async () => {
+  if (!await ask('Удалить все картинки и подписи?', 'Удалить')) return;
   clearTimeout(saveTimer); saveTimer = 0;
   const ids = [...new Set([...Object.keys(state.slots), ...Object.keys(arriving)])];
   arriving = {}; state = { theme: state.theme, slots: {}, texts: {} }; unsaved.clear(); activate(null); fillAll();
