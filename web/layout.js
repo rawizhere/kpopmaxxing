@@ -135,5 +135,5 @@ const FIELDS = LAYOUT.filter(e => e.k === 'text' && !e.ro && !e.opt && e.id !== 
 // The field's nomination, by suffix, since 'shame' is a prefix of 'shame-year'
 const nomOf = e => e.id.replace(/(-\d+)?-(cap|name|artist)$/, '');
 // One item per answer slot: an album's artist and name make one item, counted once both are filled
-const ITEMS = Object.values(FIELDS.reduce((m, e) => ((m[e.id.replace(/-(cap|name|artist)$/, '')] ||= []).push(e), m), {}));
+const ITEMS = Object.values(Object.groupBy(FIELDS, e => e.id.replace(/-(cap|name|artist)$/, '')));
 const filledPct = st => Math.round(ITEMS.filter(fs => fs.every(e => st.texts?.[e.id]?.trim())).length / ITEMS.length * 100);

@@ -13,9 +13,9 @@
 <style>
   :root { color-scheme: dark; --ink: #0E0B14; --panel: #17121F; --line: #2B2436; --text: #F4EFFA; --muted: #B7ADC7; --pink: #FF5CA8; --pink2: #FF8CC4; --warn: #FFC46B; }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: calc(100dvh / var(--z)); background: var(--ink); color: var(--text); font: 14px/1.45 Manrope, sans-serif; }
+  body { margin: 0; min-height: calc(100dvh / var(--z)); background: var(--ink); color: var(--text); font: 0.875rem/1.45 Manrope, sans-serif; }
   header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 24px; border-bottom: 1px solid #241D2E; }
-  header h1 { margin: 0; font: 700 18px Unbounded, sans-serif; margin-right: auto; } header em { font-style: normal; color: var(--pink2); }
+  header h1 { margin: 0; font: 700 1.125rem Unbounded, sans-serif; margin-right: auto; } header em { font-style: normal; color: var(--pink2); }
   a { color: var(--pink2); }
   main { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
   .sum { display: flex; flex-wrap: wrap; gap: 8px 24px; color: var(--muted); } .sum strong { color: var(--text); }
@@ -30,7 +30,7 @@
   td { overflow-wrap: anywhere; }
   tr.off td { opacity: .45; } tr.off td:last-child { opacity: 1; }
   td.ans { max-width: 520px; color: var(--muted); } td.ans span { color: var(--text); }
-  .dup { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 99px; background: rgba(255,196,107,.15); color: var(--warn); font-size: 12px; }
+  .dup { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 99px; background: rgba(255,196,107,.15); color: var(--warn); font-size: 0.75rem; }
   .bar { width: 80px; height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 4px; } .bar i { display: block; height: 100%; background: var(--pink); }
   button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 10px; font-weight: 700; white-space: nowrap; background: var(--pink); color: #1A0A14; }
   button:disabled { opacity: .5; cursor: default; }
@@ -57,6 +57,7 @@
   </table></div>
   <p class="muted" id="note">Исключённые анкеты не попадают в итоги, исключение можно отменить. «Похоже на дубль» значит, что у анкеты тот же ник или те же ответы, что у другой. Ссылка «открыть» ведёт в редактор, до дедлайна анкету там можно и менять.</p>
 </main>
+<script src="/ask.js"></script>
 <script src="/categories.js"></script>
 <script src="/layout.js"></script>
 <script>
@@ -68,10 +69,10 @@ if (TOKEN) {
   const pub = h('button', '', '…'); pub.type = 'button'; pub.disabled = true;
   document.getElementById('hdr').append(pub);
   const showPub = c => { pub.disabled = !c.closed; pub.textContent = !c.closed ? 'Опубликовать можно после дедлайна' : c.published ? 'Снять итоги с публикации' : 'Опубликовать результаты'; pub.onclick = async () => {
-    if (!confirm(c.published ? 'Скрыть итоги и анкеты участников?' : 'Открыть итоги и анкеты участников для всех?')) return;
+    if (!await ask(c.published ? 'Скрыть итоги и анкеты участников?' : 'Открыть итоги и анкеты участников для всех?', c.published ? 'Скрыть' : 'Опубликовать')) return;
     pub.disabled = true;
     const r = await fetch(`${API}/publish`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ published: !c.published }) });
-    if (r.ok) showPub({ closed: true, ...(await r.json()) }); else { alert('Не получилось: ' + r.status); pub.disabled = false; }
+    if (r.ok) showPub({ closed: true, ...(await r.json()) }); else { tell('Не получилось: ' + r.status); pub.disabled = false; }
   }; };
   fetch('/api/config', { cache: 'no-cache' }).then(r => r.json()).then(showPub);
 } else {
@@ -130,7 +131,7 @@ function render() {
       btn.onclick = async () => {
         btn.disabled = true;
         const r = await fetch(`${API}/forms/${f.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ excluded: !f.excluded }) });
-        if (r.ok) { f.excluded = !f.excluded; render(); } else { alert('Не получилось: ' + r.status); btn.disabled = false; }
+        if (r.ok) { f.excluded = !f.excluded; render(); } else { tell('Не получилось: ' + r.status); btn.disabled = false; }
       };
       actTd = h('td', '', btn);
     }
