@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Админка · kpopmaxxing 2026</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💎</text></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap">
+<style>
+  :root { color-scheme: dark; --ink: #0E0B14; --panel: #17121F; --line: #2B2436; --text: #F4EFFA; --muted: #B7ADC7; --pink: #FF5CA8; --pink2: #FF8CC4; --warn: #FFC46B; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: calc(100dvh / var(--z)); background: var(--ink); color: var(--text); font: 14px/1.45 Manrope, sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 24px; border-bottom: 1px solid #241D2E; }
+  header h1 { margin: 0; font: 700 18px Unbounded, sans-serif; margin-right: auto; } header em { font-style: normal; color: var(--pink2); }
+  a { color: var(--pink2); }
+  main { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .sum { display: flex; flex-wrap: wrap; gap: 8px 24px; color: var(--muted); } .sum strong { color: var(--text); }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 99px; box-shadow: inset 0 0 0 1px #3A3148; } .chip.on { background: var(--text); color: var(--ink); }
+  .chip:focus-visible, button:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+  .wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+  @media (min-width: 1020px) { .wrap { overflow: clip; } }
+  table { width: 100%; border-collapse: collapse; min-width: 900px; }
+  th, td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  th { position: sticky; top: 0; background: var(--panel); font-weight: 700; color: var(--muted); white-space: nowrap; z-index: 1; box-shadow: inset 0 -1px 0 var(--line); }
+  td { overflow-wrap: anywhere; }
+  tr.off td { opacity: .45; } tr.off td:last-child { opacity: 1; }
+  td.ans { max-width: 520px; color: var(--muted); } td.ans span { color: var(--text); }
+  .dup { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 99px; background: rgba(255,196,107,.15); color: var(--warn); font-size: 12px; }
+  .bar { width: 80px; height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 4px; } .bar i { display: block; height: 100%; background: var(--pink); }
+  button { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 10px; font-weight: 700; white-space: nowrap; background: var(--pink); color: #1A0A14; }
+  button:disabled { opacity: .5; cursor: default; }
+  tr.off button { background: none; color: var(--text); box-shadow: inset 0 0 0 1px #3A3148; }
+  .muted { color: var(--muted); }
+  [hidden] { display: none !important; }
+  @media (max-width: 520px) { header, main { padding-left: 16px; padding-right: 16px; } }
+  @media (forced-colors: active) { .chip, tr.off button { border: 1px solid ButtonText; } .chip.on { border-color: Highlight; } }
+
+  /* Big screens scale the whole page up so it does not look tiny on 4K at 100% scaling. */
+  html { --z: 1; }
+  @media (min-width: 2200px) { html { zoom: 1.25; --z: 1.25; } }
+  @media (min-width: 3000px) { html { zoom: 1.6; --z: 1.6; } }
+</style>
+</head>
+<body>
+<header id="hdr"><h1>kpopmaxxing <em>2026</em> · админка</h1><a id="preview">Предпросмотр итогов →</a></header>
+<main>
+  <div class="sum" id="sum">Загружаю анкеты…</div>
+  <div class="filters" id="filters"></div>
+  <div class="wrap" id="wrap"><table aria-label="Анкеты участников">
+    <thead><tr><th scope="col">#</th><th scope="col">Автор</th><th scope="col">Создана / изменена</th><th scope="col">Заполнено</th><th scope="col">Ответы</th><th scope="col" id="act-th" aria-label="Действия"></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <p class="muted" id="note">Исключённые анкеты не попадают в итоги, исключение можно отменить. «Похоже на дубль» значит, что у анкеты тот же ник или те же ответы, что у другой. Ссылка «открыть» ведёт в редактор, до дедлайна анкету там можно и менять.</p>
+</main>
+<script src="/categories.js"></script>
+<script src="/layout.js"></script>
+<script>
+const h = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids.filter(k => k != null && k !== false)); return n; };
+const TOKEN = location.pathname.match(/^\/admin\/([^/]+)/)?.[1], API = TOKEN ? `/api/admin/${TOKEN}` : '/api';
+if (TOKEN) {
+  document.getElementById('preview').href = `/admin/${TOKEN}/wrapped`;
+  // Results stay hidden after the deadline until the admin opens them here
+  const pub = h('button', '', '…'); pub.type = 'button'; pub.disabled = true;
+  document.getElementById('hdr').append(pub);
+  const showPub = c => { pub.disabled = !c.closed; pub.textContent = !c.closed ? 'Опубликовать можно после дедлайна' : c.published ? 'Снять итоги с публикации' : 'Опубликовать результаты'; pub.onclick = async () => {
+    if (!confirm(c.published ? 'Скрыть итоги и анкеты участников?' : 'Открыть итоги и анкеты участников для всех?')) return;
+    pub.disabled = true;
+    const r = await fetch(`${API}/publish`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ published: !c.published }) });
+    if (r.ok) showPub({ closed: true, ...(await r.json()) }); else { alert('Не получилось: ' + r.status); pub.disabled = false; }
+  }; };
+  fetch('/api/config', { cache: 'no-cache' }).then(r => r.json()).then(showPub);
+} else {
+  document.title = 'Анкеты · kpopmaxxing 2026';
+  const logoLink = h('a', '', 'kpopmaxxing ', h('em', '', '2026'), ' · анкеты');
+  logoLink.href = '/'; logoLink.style.cssText = 'color:inherit;text-decoration:none';
+  const logo = h('h1', '', logoLink);
+  const det = h('a', '', 'Подробно →'); det.href = '/wrapped/details';
+  const wr = h('a', '', 'Итоги →'); wr.href = '/wrapped';
+  document.getElementById('hdr').replaceChildren(logo, det, wr);
+  document.getElementById('filters').hidden = true;
+  document.getElementById('act-th').hidden = true;
+  document.getElementById('note').textContent = 'Анкеты участников, вошедшие в итоги. По ссылке «открыть» можно посмотреть полную анкету и скачать постер.';
+}
+const NOMS = CATEGORIES.categories.flatMap(c => c.nominations);
+const when = t => new Date(t * 1000).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+// a nomination counts as started when any of its answer fields has text, which is enough to tell an empty form
+const filled = f => NOMS.filter(n => Object.entries(f.texts).some(([k, v]) => k.startsWith(n.id + '-') && !k.endsWith('-title') && v.trim())).length;
+const answers = f => {
+  const t = f.texts, out = [];
+  const pair = (a, b) => [t[a], t[b]].filter(Boolean).join(' · ');
+  if (t['idol-cap']) out.push(['Айдолка', t['idol-cap'] + (t['idol-group'] ? ` (${t['idol-group']})` : '')]);
+  if (t['group-cap']) out.push(['Группа', t['group-cap']]);
+  if (t['albums-1-name']) out.push(['Альбом №1', pair('albums-1-artist', 'albums-1-name')]);
+  if (t['tracks-1-name']) out.push(['Трек №1', pair('tracks-1-artist', 'tracks-1-name')]);
+  return out;
+};
+let forms = [], filter = 'all';
+
+function render() {
+  const sig = f => JSON.stringify(Object.entries(f.texts).filter(([, v]) => v.trim()).sort());
+  const nick = f => (f.texts['avatar-cap'] || '').trim().toLowerCase();
+  const count = (key) => forms.reduce((m, f) => (key(f) && m.set(key(f), (m.get(key(f)) || 0) + 1), m), new Map());
+  const sigs = count(f => filled(f) ? sig(f) : ''), nicks = count(nick);
+  const isDup = f => TOKEN && ((nick(f) && nicks.get(nick(f)) > 1) || (filled(f) && sigs.get(sig(f)) > 1));
+  const shown = !TOKEN ? forms : forms.filter(f => filter === 'all' || (filter === 'empty' ? !filled(f) : filter === 'dup' ? isDup(f) : filter === 'off' ? f.excluded : false));
+  if (TOKEN) {
+    const active = forms.filter(f => !f.excluded && nick(f)).length;  // the server counts only forms with an author
+    document.getElementById('sum').replaceChildren(
+      h('span', '', 'Всего ', h('strong', '', String(forms.length))), h('span', '', 'пойдут в итоги ', h('strong', '', String(active))),
+      h('span', '', 'пустые ', h('strong', '', String(forms.filter(f => !filled(f)).length))), h('span', '', 'исключены ', h('strong', '', String(forms.filter(f => f.excluded).length))),
+      h('span', '', 'похожи на дубли ', h('strong', '', String(forms.filter(isDup).length))));
+    document.getElementById('filters').replaceChildren(...[['all', 'Все'], ['dup', 'Похожие на дубли'], ['empty', 'Пустые'], ['off', 'Исключённые']].map(([id, name]) => {
+      const b = h('button', 'chip' + (filter === id ? ' on' : ''), name); b.type = 'button'; b.setAttribute('aria-pressed', String(filter === id)); b.onclick = () => { filter = id; render(); }; return b;
+    }));
+  } else {
+    document.getElementById('sum').replaceChildren(h('span', '', 'Всего анкет: ', h('strong', '', String(forms.length))));
+  }
+  document.getElementById('rows').replaceChildren(...shown.map(f => {
+    const pct = filledPct(f), bar = h('div', 'bar', h('i', '')); bar.setAttribute('aria-hidden', 'true'); bar.firstChild.style.width = pct + '%';
+    const who = f.texts['avatar-cap']?.trim() || ('№' + (forms.indexOf(f) + 1));
+    const open = h('a', '', 'открыть'); open.href = (TOKEN ? `/admin/${TOKEN}/a/` : '/a/') + f.id; open.target = '_blank'; open.rel = 'noopener'; open.setAttribute('aria-label', 'Открыть анкету: ' + who);
+    let actTd = null;
+    if (TOKEN) {
+      const btn = h('button', '', f.excluded ? 'Вернуть' : 'Исключить'); btn.type = 'button'; btn.setAttribute('aria-label', (f.excluded ? 'Вернуть' : 'Исключить') + ' анкету: ' + who);
+      btn.onclick = async () => {
+        btn.disabled = true;
+        const r = await fetch(`${API}/forms/${f.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ excluded: !f.excluded }) });
+        if (r.ok) { f.excluded = !f.excluded; render(); } else { alert('Не получилось: ' + r.status); btn.disabled = false; }
+      };
+      actTd = h('td', '', btn);
+    }
+    const row = h('tr', f.excluded ? 'off' : '',
+      h('td', 'muted', String(forms.indexOf(f) + 1)),
+      h('td', '', f.texts['avatar-cap'] || h('span', 'muted', 'без ника'), h('br'), open, isDup(f) ? h('div', 'dup', 'похоже на дубль') : null),
+      h('td', 'muted', when(f.created), h('br'), when(f.updated)),
+      h('td', '', pct + '%', h('span', 'muted', ` · ${f.images} фото`), bar),
+      h('td', 'ans', ...answers(f).flatMap(([k, v]) => [k + ': ', h('span', '', v), h('br')])),
+      actTd);
+    return row;
+  }));
+}
+
+fetch(`${API}/forms`).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(rs => { forms = rs; render(); })
+  .catch(e => {
+    if (e === 403) {
+      document.getElementById('wrap').hidden = true;
+      document.getElementById('note').hidden = true;
+      const a = h('a', '', 'На главную'); a.href = '/';
+      document.getElementById('sum').replaceChildren('Анкеты участников откроются вместе с итогами. ', a);
+    } else {
+      document.getElementById('sum').textContent = 'Не удалось загрузить анкеты: ' + e;
+    }
+  });
+</script>
+<script src="/player.js"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>kpopmaxxing 2026</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💎</text></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap">
+<!-- The shell stays loaded while the visitor moves around the site, so the player in it never stops.
+     Every page opens inside the frame, and the address bar and the title follow the frame. -->
+<style>
+  html { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #0E0B14; overflow: hidden; }
+  /* The frame takes whatever height the player bar leaves, whatever size the bar has on this screen. */
+  body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding-bottom: 0 !important; }
+  iframe { display: block; flex: 1; min-height: 0; width: 100%; border: 0; }
+  body > .pl { position: relative; flex: none; }
+</style>
+</head>
+<body>
+<iframe id="page" title="kpopmaxxing 2026" allow="clipboard-read; clipboard-write"></iframe>
+<script>
+const frame = document.getElementById('page');
+frame.src = location.pathname + location.search + location.hash;
+frame.onload = () => { // Follow the page in the frame. Its url is for sharing and reloads, its title is for the tab.
+  try {
+    const w = frame.contentWindow;
+    history.replaceState(null, '', w.location.pathname + w.location.search + w.location.hash);
+    document.title = w.document.title;
+    w.addEventListener('hashchange', () => history.replaceState(null, '', w.location.pathname + w.location.search + w.location.hash));
+  } catch {}
+};
+addEventListener('popstate', () => {
+  try {
+    const w = frame.contentWindow, target = location.pathname + location.search + location.hash;
+    if (w && w.location.pathname + w.location.search + w.location.hash !== target) frame.src = target;
+  } catch {}
+});
+</script>
+<script src="/player.js"></script>
+</body>
+</html>

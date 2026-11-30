@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: 0.11.6
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - name: Build kpop.db from assets/
+        # Idol photos are not in git. The tests need somi.jpg, so CI writes a stub file in its place.
+        run: |
+          mkdir -p assets/idol_photos && printf '\xff\xd8\xff\xd9' > assets/idol_photos/somi.jpg
+          uv run python scripts/build_db.py
+      - run: uv run python -m unittest discover tests
+
+  image:
+    # Every push to main publishes ghcr.io/<owner>/kpopmaxxing with the tags latest and the commit sha.
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:${{ github.sha }}

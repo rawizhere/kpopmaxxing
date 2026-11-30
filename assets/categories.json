@@ -1,0 +1,424 @@
+{
+  "title": "Neonyashkistan 2026",
+  "themes": {
+    "neon": {
+      "name": "Неон",
+      "bg": "#0E0B14",
+      "bg2": "#190C2E",
+      "card": "#1A1424",
+      "card2": "#2A2138",
+      "fg": "#FFFFFF",
+      "muted": "#C9BFD8",
+      "acc": "#FF5CA8",
+      "acc2": "#00F0FF",
+      "border": "rgba(255,92,168,.65)",
+      "shade": "rgba(8,5,12,.72)"
+    },
+    "bubblegum": {
+      "name": "Бабблгам",
+      "bg": "#FFD3EA",
+      "bg2": "#FFE7F4",
+      "card": "#FFFFFF",
+      "card2": "#FFE1F0",
+      "fg": "#3D0F2E",
+      "muted": "#8A4A72",
+      "acc": "#FF3D9A",
+      "acc2": "#8A4DFF",
+      "border": "#FFFFFF",
+      "shade": "rgba(61,15,46,.7)",
+      "light": 1
+    },
+    "gold": {
+      "name": "Чёрное золото",
+      "bg": "#0B0B0A",
+      "bg2": "#16130D",
+      "card": "#17150F",
+      "card2": "#25211A",
+      "fg": "#F5E9CC",
+      "muted": "#BFAE88",
+      "acc": "#D4AF37",
+      "acc2": "#F7E7A1",
+      "border": "rgba(212,175,55,.7)",
+      "shade": "rgba(5,4,2,.75)"
+    },
+    "y2k": {
+      "name": "Y2K",
+      "bg": "#1438D6",
+      "bg2": "#081760",
+      "card": "#0E237D",
+      "card2": "#1A3AA8",
+      "fg": "#FFFFFF",
+      "muted": "#B4C8FF",
+      "acc": "#C8FF1E",
+      "acc2": "#8FF0FF",
+      "border": "rgba(200,220,255,.8)",
+      "shade": "rgba(4,10,48,.75)"
+    },
+    "acid": {
+      "name": "Кислота",
+      "bg": "#0B0B0B",
+      "bg2": "#141414",
+      "card": "#161616",
+      "card2": "#222222",
+      "fg": "#FFFFFF",
+      "muted": "#C8C8C8",
+      "acc": "#CCFF00",
+      "acc2": "#FF00E5",
+      "border": "rgba(204,255,0,.7)",
+      "shade": "rgba(0,0,0,.75)"
+    },
+    "ocean": {
+      "name": "Полночь",
+      "bg": "#050B1F",
+      "bg2": "#0F0A2E",
+      "card": "#0E1630",
+      "card2": "#18224A",
+      "fg": "#F1F4FF",
+      "muted": "#A9B4D6",
+      "acc": "#FFE7A3",
+      "acc2": "#8FB0FF",
+      "border": "rgba(255,231,163,.5)",
+      "shade": "rgba(3,6,16,.75)"
+    },
+    "film": {
+      "name": "Плёнка",
+      "bg": "#ECE7DD",
+      "bg2": "#DCD3C3",
+      "card": "#FFFFFF",
+      "card2": "#F3EFE7",
+      "fg": "#26221E",
+      "muted": "#6C655B",
+      "acc": "#E0483E",
+      "acc2": "#2D6FB5",
+      "border": "#FFFFFF",
+      "shade": "rgba(38,34,30,.7)",
+      "light": 1
+    },
+    "matcha": {
+      "name": "Матча",
+      "bg": "#EEF3E6",
+      "bg2": "#D7E5C6",
+      "card": "#FFFFFF",
+      "card2": "#E5EEDA",
+      "fg": "#1C2E18",
+      "muted": "#52664A",
+      "acc": "#2F7A3B",
+      "acc2": "#86B36A",
+      "border": "#FFFFFF",
+      "shade": "rgba(28,46,24,.7)",
+      "light": 1
+    },
+    "classic": {
+      "name": "Классика",
+      "bg": "#290D0D",
+      "bg2": "#690909",
+      "card": "#4E1418",
+      "card2": "#64202A",
+      "fg": "#FFFFFF",
+      "muted": "#EBCAC2",
+      "acc": "#F7C9B8",
+      "acc2": "#E8A87C",
+      "border": "rgba(255,255,255,.55)",
+      "shade": "rgba(0,0,0,.56)"
+    },
+    "nswer": {
+      "name": "nswer4nmixx edition",
+      "bg": "#0C0406",
+      "bg2": "#260812",
+      "card": "#1C0A10",
+      "card2": "#2E101A",
+      "fg": "#FFF2F4",
+      "muted": "#F2B6C2",
+      "acc": "#FF2D55",
+      "acc2": "#FFB020",
+      "border": "rgba(255,45,85,.7)",
+      "shade": "rgba(10,3,5,.8)"
+    },
+    "dvach": {
+      "name": "Двач",
+      "bg": "#17202B",
+      "bg2": "#17202B",
+      "card": "#1E2834",
+      "card2": "#26313E",
+      "fg": "#E3E6EA",
+      "muted": "#8A929C",
+      "acc": "#FFA000",
+      "acc2": "#EE8B3A",
+      "border": "#2A3542",
+      "shade": "rgba(10,14,20,.78)"
+    }
+  },
+  "categories": [
+    {
+      "id": "releases",
+      "name": "Релизы",
+      "nominations": [
+        {
+          "id": "albums",
+          "title": "Альбомы года",
+          "kind": "covers",
+          "count": 5
+        },
+        {
+          "id": "titles",
+          "title": "Заглавки года",
+          "kind": "covers",
+          "count": 5
+        },
+        {
+          "id": "mvs",
+          "title": "Клипы года",
+          "kind": "covers",
+          "count": 5
+        },
+        {
+          "id": "tracks",
+          "title": "Лучшие треки",
+          "kind": "tracks",
+          "count": 12
+        },
+        {
+          "id": "choreo",
+          "title": "Хореография года",
+          "kind": "card",
+          "placeholder": "трек"
+        },
+        {
+          "id": "outfit",
+          "title": "Аутфит года",
+          "kind": "card",
+          "placeholder": "чей / где"
+        }
+      ]
+    },
+    {
+      "id": "artists",
+      "name": "Артисты",
+      "nominations": [
+        {
+          "id": "idol",
+          "title": "Айдолка года",
+          "kind": "hero",
+          "placeholder": "имя"
+        },
+        {
+          "id": "group",
+          "title": "Группа года",
+          "kind": "wide",
+          "placeholder": "исполнитель"
+        },
+        {
+          "id": "solo",
+          "title": "Соло года",
+          "kind": "card",
+          "placeholder": "исполнитель"
+        },
+        {
+          "id": "debut",
+          "title": "Дебют года",
+          "kind": "card",
+          "placeholder": "исполнитель"
+        },
+        {
+          "id": "rookie",
+          "title": "Открытие года",
+          "kind": "card",
+          "placeholder": "исполнитель"
+        },
+        {
+          "id": "nugu",
+          "title": "Нугу года",
+          "kind": "card",
+          "placeholder": "исполнитель"
+        }
+      ]
+    },
+    {
+      "id": "girls",
+      "name": "Самая-самая",
+      "nominations": [
+        {
+          "id": "prettiest",
+          "title": "Самая красиви",
+          "kind": "card",
+          "placeholder": "имя"
+        },
+        {
+          "id": "cutest",
+          "title": "Самая мили",
+          "kind": "card",
+          "placeholder": "имя"
+        },
+        {
+          "id": "horniest",
+          "title": "Самая хорни",
+          "kind": "card",
+          "placeholder": "имя"
+        },
+        {
+          "id": "sluttiest",
+          "title": "Самая бляди",
+          "kind": "card",
+          "placeholder": "имя"
+        }
+      ]
+    },
+    {
+      "id": "personal",
+      "name": "Мои девочки",
+      "nominations": [
+        {
+          "id": "biases",
+          "title": "Любимые биаски",
+          "kind": "group",
+          "count": 3,
+          "placeholder": "имя"
+        },
+        {
+          "id": "maknae",
+          "title": "Макнэ года",
+          "kind": "card",
+          "placeholder": "имя"
+        }
+      ]
+    },
+    {
+      "id": "titles",
+      "name": "Звания",
+      "nominations": [
+        {
+          "id": "stage-queen",
+          "title": "Queen сцены",
+          "kind": "card",
+          "placeholder": "имя"
+        },
+        {
+          "id": "tiktok-queen",
+          "title": "Queen тиктока",
+          "kind": "card",
+          "placeholder": "имя"
+        },
+        {
+          "id": "bully",
+          "title": "Булли года",
+          "kind": "card",
+          "placeholder": "имя"
+        },
+        {
+          "id": "chat-wife",
+          "title": "Жена чата",
+          "kind": "card",
+          "placeholder": "имя"
+        }
+      ]
+    },
+    {
+      "id": "skills",
+      "name": "Скиллы",
+      "nominations": [
+        {
+          "id": "visual",
+          "title": "Лучший визуал",
+          "kind": "card",
+          "placeholder": "имя"
+        },
+        {
+          "id": "vocal",
+          "title": "Лучший вокал",
+          "kind": "card",
+          "placeholder": "имя"
+        },
+        {
+          "id": "dance",
+          "title": "Лучшие танцы",
+          "kind": "card",
+          "placeholder": "имя"
+        }
+      ]
+    },
+    {
+      "id": "industry",
+      "name": "Индустрия",
+      "nominations": [
+        {
+          "id": "agency-best",
+          "title": "Лучшее агентство",
+          "kind": "card",
+          "placeholder": "агентство"
+        },
+        {
+          "id": "agency-worst",
+          "title": "Худшее агентство",
+          "kind": "card",
+          "placeholder": "агентство"
+        },
+        {
+          "id": "fandom",
+          "title": "Фандом года",
+          "kind": "card",
+          "placeholder": "произвольный текст"
+        }
+      ]
+    },
+    {
+      "id": "results",
+      "name": "Итоги года",
+      "nominations": [
+        {
+          "id": "event",
+          "title": "Событие года",
+          "kind": "wide",
+          "placeholder": "что"
+        },
+        {
+          "id": "loss",
+          "title": "Потеря года",
+          "kind": "card",
+          "placeholder": "исполнитель",
+          "note": true
+        },
+        {
+          "id": "shame-year",
+          "title": "Позор года",
+          "kind": "card",
+          "placeholder": "исполнитель",
+          "note": true
+        },
+        {
+          "id": "flop",
+          "title": "Флоп года",
+          "kind": "card",
+          "placeholder": "исполнитель",
+          "note": true
+        }
+      ]
+    },
+    {
+      "id": "confess",
+      "name": "Признания",
+      "nominations": [
+        {
+          "id": "shame",
+          "title": "Стыдно, но слушаю",
+          "kind": "card",
+          "placeholder": "исполнитель",
+          "suggest": "group"
+        },
+        {
+          "id": "no-shame",
+          "title": "Не стыдно и слушаю",
+          "kind": "card",
+          "placeholder": "исполнитель",
+          "suggest": "group"
+        },
+        {
+          "id": "hate-love",
+          "title": "Раньше хейтил,\nно полюбил",
+          "kind": "card",
+          "placeholder": "исполнитель",
+          "suggest": "group"
+        }
+      ]
+    }
+  ]
+}

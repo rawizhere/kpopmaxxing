@@ -1,0 +1,469 @@
+{
+  "about": "Artists that kastden (girl groups only) lacks: boy groups, soloists and new acts that show up in the forms. Company and debut checked by hand, Nov 2026. scripts/build_db.py adds them to the groups table. An entry with parent is another name for that group, or a member's solo name: the results credit the parent. An entry may list members, in the kastden idol format. \"idols\" lists soloists without a group that kastden lacks, in the same format; they get no group, like a kastden soloist.",
+  "groups": [
+    {
+      "name": "ENHYPEN",
+      "company": "BELIFT LAB",
+      "debut": "2020-11-30"
+    },
+    {
+      "name": "ZEROBASEONE",
+      "company": "WAKEONE",
+      "debut": "2023-07-10"
+    },
+    {
+      "name": "RIIZE",
+      "company": "SM Entertainment",
+      "debut": "2023-09-04"
+    },
+    {
+      "name": "BOYNEXTDOOR",
+      "company": "KOZ Entertainment",
+      "debut": "2023-05-30"
+    },
+    {
+      "name": "Stray Kids",
+      "company": "JYP Entertainment",
+      "debut": "2018-03-25"
+    },
+    {
+      "name": "SEVENTEEN",
+      "company": "Pledis Entertainment",
+      "debut": "2015-05-26"
+    },
+    {
+      "name": "NCT 127",
+      "company": "SM Entertainment",
+      "debut": "2016-07-07"
+    },
+    {
+      "name": "NCT DREAM",
+      "company": "SM Entertainment",
+      "debut": "2016-08-25"
+    },
+    {
+      "name": "NCT WISH",
+      "company": "SM Entertainment",
+      "debut": "2024-02-21"
+    },
+    {
+      "name": "EXO",
+      "company": "SM Entertainment",
+      "debut": "2012-04-08"
+    },
+    {
+      "name": "SHINee",
+      "company": "SM Entertainment",
+      "debut": "2008-05-25"
+    },
+    {
+      "name": "KickFlip",
+      "company": "JYP Entertainment",
+      "debut": "2025-01-20"
+    },
+    {
+      "name": "NEXZ",
+      "company": "JYP Entertainment",
+      "debut": "2024-05-20"
+    },
+    {
+      "name": "BIGBANG",
+      "company": "YG Entertainment",
+      "debut": "2006-08-19"
+    },
+    {
+      "name": "TREASURE",
+      "company": "YG Entertainment",
+      "debut": "2020-08-07"
+    },
+    {
+      "name": "CORTIS",
+      "company": "Big Hit Music",
+      "debut": "2025-08-18"
+    },
+    {
+      "name": "BTS",
+      "company": "Big Hit Music",
+      "debut": "2013-06-13"
+    },
+    {
+      "name": "TOMORROW X TOGETHER",
+      "company": "Big Hit Music",
+      "debut": "2019-03-04"
+    },
+    {
+      "name": "&TEAM",
+      "company": "HYBE Corporation",
+      "debut": "2022-12-07"
+    },
+    {
+      "name": "KATSEYE",
+      "company": "HYBE Corporation",
+      "debut": "2024-06-28"
+    },
+    {
+      "name": "TUIDE",
+      "company": "ABD Label",
+      "debut": "2026-08-24",
+      "members": [
+        {
+          "slug": "tuide_seohee",
+          "stage": "Seohee",
+          "real": "Park Seohee",
+          "real_ko": "박서희",
+          "birth": "2006-10-11",
+          "height_cm": null,
+          "mbti": null,
+          "debut": "2026-08-24",
+          "country": "Korea, Republic of",
+          "city": "Seoul"
+        },
+        {
+          "slug": "tuide_seoyeon",
+          "stage": "Seoyeon",
+          "real": "Park Seoyeon",
+          "real_ko": "박서연",
+          "birth": "2008-03-04",
+          "height_cm": 168.0,
+          "mbti": "ENTP",
+          "debut": "2026-08-24",
+          "country": "Korea, Republic of",
+          "city": "Guri"
+        },
+        {
+          "slug": "tuide_elena",
+          "stage": "Elena",
+          "real": "Kwon Yena",
+          "real_ko": "권예나",
+          "birth": "2008-04-11",
+          "height_cm": null,
+          "mbti": "ISTJ",
+          "debut": "2026-08-24",
+          "country": "United States of America",
+          "city": "Baltimore"
+        },
+        {
+          "slug": "tuide_jia",
+          "stage": "Jia",
+          "real": "Park Jia",
+          "real_ko": "박지아",
+          "birth": "2008-08-22",
+          "height_cm": 163.0,
+          "mbti": "ENFJ",
+          "debut": "2026-08-24",
+          "country": "United States of America",
+          "city": "Milwaukee"
+        },
+        {
+          "slug": "tuide_saki",
+          "stage": "Saki",
+          "real": "Maita Saki",
+          "real_ko": "마이타 사키",
+          "birth": "2010-10-09",
+          "height_cm": 167.0,
+          "mbti": "INTJ",
+          "debut": "2026-08-24",
+          "country": "Japan",
+          "city": "Tokyo"
+        },
+        {
+          "slug": "tuide_seah",
+          "stage": "Seah",
+          "real": "Park Seah",
+          "real_ko": "박세아",
+          "birth": "2011-01-04",
+          "height_cm": 173.0,
+          "mbti": "INFP",
+          "debut": "2026-08-24",
+          "country": "Korea, Republic of",
+          "city": "Seoul"
+        },
+        {
+          "slug": "tuide_yihani",
+          "stage": "Yi Hani",
+          "real": "Lee Hanwi",
+          "real_ko": "이하늬",
+          "birth": "2011-01-07",
+          "height_cm": 176.0,
+          "mbti": "ENFP",
+          "debut": "2026-08-24",
+          "country": "United Kingdom",
+          "city": "Chichester"
+        }
+      ]
+    },
+    {
+      "name": "ATEEZ",
+      "company": "KQ Entertainment",
+      "debut": "2018-10-24"
+    },
+    {
+      "name": "AB6IX",
+      "company": "Brand New Music",
+      "debut": "2019-05-22"
+    },
+    {
+      "name": "KARD",
+      "company": "DSP Media",
+      "debut": "2017-07-19"
+    },
+    {
+      "name": "AMPERS&ONE",
+      "company": "FNC Entertainment",
+      "debut": "2023-11-15"
+    },
+    {
+      "name": "82MAJOR",
+      "company": "Great M Entertainment",
+      "debut": "2023-10-19"
+    },
+    {
+      "name": "AND2BLE",
+      "company": "Yuehua Entertainment",
+      "debut": "2026-05-26"
+    },
+    {
+      "name": "ALPHA DRIVE ONE",
+      "company": "WAKEONE",
+      "debut": "2026-01-12"
+    },
+    {
+      "name": "LNGSHOT",
+      "company": "MORE VISION",
+      "debut": "2026-01-13"
+    },
+    {
+      "name": "ALL(H)OURS",
+      "company": "Eden Entertainment",
+      "debut": "2024-01-10"
+    },
+    {
+      "name": "dodree",
+      "company": "INNIT Entertainment",
+      "debut": "2026-01-21"
+    },
+    {
+      "name": "UDTT",
+      "company": "SW Entertainment",
+      "debut": "2025-04-29"
+    },
+    {
+      "name": "AWU",
+      "company": null,
+      "debut": "2026-04-09"
+    },
+    {
+      "name": "NiziU",
+      "company": "JYP Entertainment",
+      "debut": "2020-12-02"
+    },
+    {
+      "name": "IU",
+      "company": "EDAM Entertainment",
+      "debut": "2008-09-18"
+    },
+    {
+      "name": "CHUNG HA",
+      "company": null,
+      "debut": "2016-05-04"
+    },
+    {
+      "name": "Crush",
+      "company": null,
+      "debut": "2012-05-03"
+    },
+    {
+      "name": "J.Y. Park",
+      "company": "JYP Entertainment",
+      "debut": "1994-09-01"
+    },
+    {
+      "name": "Jay Park",
+      "company": "MORE VISION",
+      "debut": "2008-09-04"
+    },
+    {
+      "name": "idntt",
+      "company": "MODHAUS",
+      "debut": "2025-08-11"
+    },
+    {
+      "name": "AHOF",
+      "company": "F&F Entertainment",
+      "debut": "2025-07-01"
+    },
+    {
+      "name": "ALLDAY PROJECT",
+      "company": "THEBLACKLABEL",
+      "debut": "2025-06-23",
+      "members": [
+        {
+          "slug": "alldayproject_annie",
+          "stage": "Annie",
+          "real": "Moon Seoyoon",
+          "real_ko": "문서윤",
+          "birth": "2002-01-23",
+          "height_cm": 168.0,
+          "mbti": "ESTJ",
+          "debut": "2025-06-23",
+          "country": "Korea, Republic of",
+          "city": null
+        },
+        {
+          "slug": "alldayproject_tarzzan",
+          "stage": "Tarzzan",
+          "real": "Lee Chaewon",
+          "real_ko": "이채원",
+          "birth": "2002-09-27",
+          "height_cm": 179.0,
+          "mbti": "ENFP",
+          "debut": "2025-06-23",
+          "country": "Korea, Republic of",
+          "city": "Ulsan"
+        },
+        {
+          "slug": "alldayproject_bailey",
+          "stage": "Bailey",
+          "real": "Bailey Drew Sok",
+          "real_ko": "석유진",
+          "birth": "2004-02-24",
+          "height_cm": 165.0,
+          "mbti": "INFJ",
+          "debut": "2025-06-23",
+          "country": "United States of America",
+          "city": "Placentia"
+        },
+        {
+          "slug": "alldayproject_woochan",
+          "stage": "Woochan",
+          "real": "Jo Woochan",
+          "real_ko": "조우찬",
+          "birth": "2005-01-20",
+          "height_cm": 181.0,
+          "mbti": "ENFP",
+          "debut": "2025-06-23",
+          "country": "Korea, Republic of",
+          "city": "Seoul"
+        }
+      ]
+    },
+    {
+      "name": "GOT7",
+      "company": null,
+      "debut": "2014-01-16"
+    },
+    {
+      "name": "TXT",
+      "parent": "TOMORROW X TOGETHER"
+    },
+    {
+      "name": "JISOO",
+      "parent": "Blackpink"
+    },
+    {
+      "name": "JENNIE",
+      "parent": "Blackpink"
+    },
+    {
+      "name": "LISA",
+      "parent": "Blackpink"
+    },
+    {
+      "name": "TAEYEON",
+      "parent": "Girls' Generation"
+    },
+    {
+      "name": "JEON SOMI",
+      "company": "THEBLACKLABEL",
+      "debut": "2016-05-04"
+    },
+    {
+      "name": "j-hope",
+      "parent": "BTS"
+    },
+    {
+      "name": "YENA",
+      "company": "Yuehua Entertainment",
+      "debut": "2022-01-17"
+    },
+    {
+      "name": "A2O SOUL",
+      "company": "A2O Entertainment",
+      "debut": "2026-10-13"
+    },
+    {
+      "name": "OWIS",
+      "company": "ama",
+      "debut": "2026-03-23"
+    },
+    {
+      "name": "XLOV",
+      "company": "StrangeLab",
+      "debut": "2025-01-07",
+      "members": [
+        {
+          "slug": "xlov_wumuti",
+          "stage": "Wumuti",
+          "real": "Wumuti Tuerxun",
+          "real_ko": "吾木提吐尔逊",
+          "birth": "1999-07-07",
+          "height_cm": 175.0,
+          "mbti": "ENTJ",
+          "debut": "2025-01-07",
+          "country": "China, People's Republic of",
+          "city": "Ürümqi"
+        },
+        {
+          "slug": "xlov_rui",
+          "stage": "Rui",
+          "real": "Chen Kuan Jui",
+          "real_ko": "陳冠叡",
+          "birth": "2000-12-28",
+          "height_cm": 175.0,
+          "mbti": "ENFJ",
+          "debut": "2025-01-07",
+          "country": "Taiwan, Republic of China",
+          "city": "Taipei"
+        },
+        {
+          "slug": "xlov_hyun",
+          "stage": "Hyun",
+          "real": "Kim Jin Hyung",
+          "real_ko": "김진형",
+          "birth": "2002-07-26",
+          "height_cm": 185.0,
+          "mbti": "INTJ",
+          "debut": "2025-01-07",
+          "country": "Korea, Republic of",
+          "city": "Gwangju"
+        },
+        {
+          "slug": "xlov_haru",
+          "stage": "Haru",
+          "real": "Kato Haru",
+          "real_ko": "加藤暖琉",
+          "birth": "2006-02-18",
+          "height_cm": 168.0,
+          "mbti": "INTP",
+          "debut": "2025-01-07",
+          "country": "Japan",
+          "city": "Hyogo"
+        }
+      ]
+    }
+  ],
+  "idols": [
+    {
+      "slug": "youdayeon",
+      "stage": "You Dayeon",
+      "real": "Yoo Dayeon",
+      "real_ko": "유다연",
+      "birth": "1998-01-15",
+      "height_cm": 165.0,
+      "mbti": "ISTJ",
+      "debut": "2017-03-22",
+      "country": "Korea, Republic of",
+      "city": "Iksan"
+    }
+  ]
+}

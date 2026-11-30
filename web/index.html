@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>kpopmaxxing 2026</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💎</text></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap">
+<style>
+  :root { color-scheme: dark; --ink: #0E0B14; --panel: #17121F; --line: #2B2436; --text: #F4EFFA; --muted: #B7ADC7; --pink: #FF5CA8; --pink2: #FF8CC4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: calc(100dvh / var(--z)); background: radial-gradient(ellipse at 50% -10%, #2A1430 0, var(--ink) 60%) fixed, var(--ink); color: var(--text); font: 16px/1.5 Manrope, sans-serif; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; min-height: 68px; padding: 0 24px; font: 700 20px Unbounded, sans-serif; } header em { font-style: normal; color: var(--pink2); }
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 32px 16px 64px; text-align: center; }
+  h1 { margin: 0; font: 700 clamp(36px, 8vw, 72px)/1.05 Unbounded, sans-serif; letter-spacing: -.02em; }
+  h1 em { font-style: normal; color: var(--pink); }
+  .lead { margin: 0; max-width: 560px; color: var(--muted); font-size: 18px; }
+  .timer { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .timer div { min-width: 92px; padding: 16px 12px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); }
+  .timer b { display: block; font: 700 40px/1 Unbounded, sans-serif; font-variant-numeric: tabular-nums; }
+  .timer span { font-size: 13px; color: var(--muted); }
+  .when { margin: 0; font-size: 14px; color: var(--muted); }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .btn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border-radius: 14px; font: 700 16px Manrope, sans-serif; cursor: pointer; }
+  .btn:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+  .btn-main { background: var(--pink); color: #1A0A14; } .btn-main:hover { background: #FF7AB8; }
+  .btn-ghost { color: var(--text); box-shadow: inset 0 0 0 1px #3A3148; } .btn-ghost:hover { background: #1E1828; }
+  .btn[aria-busy="true"] { opacity: .6; pointer-events: none; }
+  .note { margin: 0; max-width: 460px; font-size: 14px; color: var(--muted); }
+  [hidden] { display: none !important; }
+  @media (max-width: 520px) { header { padding: 0 16px; } .timer div { min-width: 70px; padding: 12px 8px; } .timer b { font-size: 30px; } .btn { width: 100%; } .actions { width: 100%; } }
+
+  /* Big screens scale the whole page up so it does not look tiny on 4K at 100% scaling. */
+  html { --z: 1; }
+  @media (min-width: 2200px) { html { zoom: 1.25; --z: 1.25; } }
+  @media (min-width: 3000px) { html { zoom: 1.6; --z: 1.6; } }
+  @media (forced-colors: active) { .btn { border: 1px solid ButtonText; } }
+</style>
+</head>
+<body>
+<header><span>kpopmaxxing <em>2026</em></span></header>
+<main>
+  <h1>Анкета <em>года</em></h1>
+  <p class="lead" id="lead">Собери свой k-pop год на постере: релизы, клипы, айдолки и признания. После закрытия сбора откроются итоги по всем анкетам.</p>
+  <div class="timer" id="timer" role="timer" aria-live="off">
+    <div><b id="d">–</b><span>дней</span></div>
+    <div><b id="h">–</b><span>часов</span></div>
+    <div><b id="m">–</b><span>минут</span></div>
+    <div><b id="s">–</b><span>секунд</span></div>
+  </div>
+  <p class="when" id="when"></p>
+  <div class="actions">
+    <a class="btn btn-main" id="continue" hidden>Продолжить мою анкету</a>
+    <button class="btn" id="new" type="button" hidden>Заполнить анкету</button>
+    <a class="btn btn-main" id="wrapped" href="/wrapped" hidden>Смотреть итоги</a>
+    <a class="btn btn-ghost" id="forms" href="/forms" hidden>Анкеты участников</a>
+  </div>
+  <p class="note" id="note">Анкета сохраняется сама. Вернуться к ней можно по личной ссылке, она есть в редакторе под кнопкой «Моя ссылка». Сохрани её, если будешь заполнять с другого устройства.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let mine = null;
+try { mine = localStorage.getItem('anketa-form'); } catch {}
+
+$('new').onclick = async ev => {
+  const b = ev.currentTarget;
+  if (mine && !confirm('У тебя уже есть анкета в этом браузере. Начать новую? Старая анкета удалится насовсем.')) return;
+  b.setAttribute('aria-busy', 'true');
+  try {
+    const r = await fetch('/api/forms', { method: 'POST' });
+    if (!r.ok) throw new Error(r.status === 403 ? 'сбор анкет уже закрыт' : 'сервер ответил ' + r.status);
+    const id = (await r.json()).id;
+    if (mine) await fetch('/api/forms/' + mine, { method: 'DELETE' }).catch(() => {});
+    location.href = '/a/' + id;
+  } catch (e) { alert('Не получилось создать анкету: ' + e.message); b.removeAttribute('aria-busy'); }
+};
+
+function show(closed, published) {
+  $('timer').hidden = closed;
+  $('wrapped').hidden = !published;
+  $('forms').hidden = !published;
+  $('new').hidden = closed;
+  $('new').className = 'btn ' + (mine ? 'btn-ghost' : 'btn-main');
+  $('new').textContent = mine ? 'Начать новую' : 'Заполнить анкету';
+  $('continue').hidden = !mine;
+  if (mine) { $('continue').href = '/a/' + mine; $('continue').className = 'btn ' + (closed ? 'btn-ghost' : 'btn-main'); $('continue').textContent = closed ? 'Моя анкета' : 'Продолжить мою анкету'; }
+  if (closed) { $('lead').textContent = published ? 'Сбор анкет закрыт. Смотри, что выбрало сообщество за этот год.' : 'Сбор анкет закрыт. Подсчитываем голоса, итоги скоро появятся здесь.'; $('note').hidden = true; }
+}
+
+// The saved form may be gone, deleted on the server or replaced elsewhere. Then the page offers only a new one.
+const checked = mine ? fetch('/api/forms/' + mine, { cache: 'no-store' }).then(r => {
+  if (r.status === 404) { mine = null; try { localStorage.removeItem('anketa-form'); } catch {} }
+}).catch(() => {}) : Promise.resolve();
+checked.then(() => fetch('/api/config')).then(r => r.json()).then(cfg => {
+  const end = new Date(cfg.deadline);
+  $('when').textContent = (cfg.closed ? 'Сбор закрылся ' : 'Сбор закрывается ') + end.toLocaleString('ru-RU', { timeZone: cfg.timezone, day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' по Москве';
+  show(cfg.closed, cfg.published);
+  if (cfg.closed) return;
+  const pad = n => String(n).padStart(2, '0');
+  const tick = () => {
+    const left = Math.max(0, end - Date.now()), sec = Math.floor(left / 1000);
+    for (const [id, n, forms] of [['d', Math.floor(sec / 86400), ['день', 'дня', 'дней']], ['h', Math.floor(sec / 3600) % 24, ['час', 'часа', 'часов']],
+      ['m', Math.floor(sec / 60) % 60, ['минута', 'минуты', 'минут']], ['s', sec % 60, ['секунда', 'секунды', 'секунд']]]) {
+      $(id).textContent = id === 'd' ? n : pad(n);
+      $(id).nextElementSibling.textContent = forms[n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2]; // 22 дня, 21 час, 1 минута
+    }
+    if (left === 0) { clearInterval(timer); setTimeout(() => location.reload(), 1500); } // The server decides, so reload to ask it.
+  };
+  const timer = setInterval(tick, 1000); tick();
+}).catch(() => { $('when').textContent = 'Сервер не отвечает, попробуй обновить страницу'; show(false); });
+</script>
+<script src="/player.js"></script>
+</body>
+</html>

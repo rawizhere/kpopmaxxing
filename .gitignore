@@ -1,0 +1,24 @@
+# secrets and local config
+.env
+.claude/
+
+# assets/ holds all content data. The JSON and the logos are in git, and kpop.db is built from the JSON.
+# The photos, MV covers and player tracks (copyrighted music) stay on disk, and compose mounts them into the container.
+assets/kpop.db
+assets/idol_photos/
+assets/mv_covers/
+assets/audio/
+assets/*.log
+assets/*.txt
+
+# runtime data and local tooling
+data/
+data-prod/
+# scripts that work only with the author's server and the gemfactory DB
+scripts/export_mvs.sh
+scripts/pull_prod.sh
+scripts/form_log.sh
+__pycache__/
+.venv/
+.ruff_cache/
+.DS_Store

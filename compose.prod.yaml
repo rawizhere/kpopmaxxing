@@ -1,0 +1,33 @@
+# Production behind Traefik. On the server, save this file as compose.yaml next to .env, data/ and assets/.
+# Set DOMAIN in .env to the site's host name.
+services:
+  kpopmaxxing:
+    image: ghcr.io/rawizhere/kpopmaxxing:latest
+    container_name: kpopmaxxing
+    init: true
+    restart: unless-stopped
+    env_file: .env          # SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, DEADLINE, ADMIN_TOKEN
+    volumes:
+      - ./data:/data        # forms.db with the questionnaires, the search cache and the covers
+      - ./assets/idol_photos:/app/assets/idol_photos:ro
+      - ./assets/mv_covers:/app/assets/mv_covers:ro
+      - ./assets/audio:/app/assets/audio:ro
+    networks:
+      - default
+      - proxy_network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.kpopmaxxing.rule=Host(`${DOMAIN:?set DOMAIN in .env}`)"
+      - "traefik.http.routers.kpopmaxxing.entrypoints=websecure"
+      - "traefik.http.routers.kpopmaxxing.tls=true"
+      - "traefik.http.services.kpopmaxxing.loadbalancer.server.port=8080"
+      # Our own header set instead of a shared secure chain, whose X-Frame-Options: DENY blanks the pages inside shell.html.
+      - "traefik.http.middlewares.kpopmaxxing-headers.headers.contentTypeNosniff=true"
+      - "traefik.http.middlewares.kpopmaxxing-headers.headers.customFrameOptionsValue=SAMEORIGIN"
+      - "traefik.http.middlewares.kpopmaxxing-headers.headers.stsSeconds=31536000"
+      - "traefik.http.routers.kpopmaxxing.middlewares=kpopmaxxing-headers@docker"
+
+networks:
+  default:
+  proxy_network:
+    external: true

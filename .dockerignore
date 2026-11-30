@@ -1,0 +1,14 @@
+*
+!pyproject.toml
+!uv.lock
+!kpopmaxxing/
+!web/
+!assets/
+assets/kpop.db
+assets/*.log
+assets/*.txt
+assets/idol_photos/
+assets/mv_covers/
+assets/audio/
+!scripts/build_db.py
+**/__pycache__

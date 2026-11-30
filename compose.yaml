@@ -1,0 +1,18 @@
+services:
+  kpopmaxxing:
+    build: .
+    init: true
+    env_file: .env          # SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, DEADLINE, ADMIN_TOKEN
+    ports:
+      - "${PORT:-8080}:8080"
+    volumes:
+      # keeps forms.db, the search cache and the covers across rebuilds. DATA_VOLUME=./data-prod runs it on a copy of prod data.
+      - ${DATA_VOLUME:-data}:/data
+      # The image has no photos, MV covers or player tracks. The app runs without them and shows fewer pictures.
+      - ./assets/idol_photos:/app/assets/idol_photos:ro
+      - ./assets/mv_covers:/app/assets/mv_covers:ro
+      - ./assets/audio:/app/assets/audio:ro
+    restart: unless-stopped
+
+volumes:
+  data:
