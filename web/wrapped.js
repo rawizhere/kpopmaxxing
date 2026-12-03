@@ -210,15 +210,25 @@ function play(slides) {
 
   let i = 0, elapsed = 0, held = false, stopped = false, running = false, last = 0, down = 0;
   const loadSlide = idx => els[idx]?.querySelectorAll('img[data-src]').forEach(m => { m.setAttribute('src', m.dataset.src); m.removeAttribute('data-src'); });
+  if (!CSS.supports('animation-delay: calc(sibling-index() * 0.1s)'))
+    story.querySelectorAll('.rows, .gen-col, .box, .board, .card').forEach(p => [...p.children].forEach((c, k) => c.style.setProperty('--sibling-index', k + 1)));
+  // Numbers count up from zero as their block rises. A newer run or leaving the slide ends the old run on the final text.
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const count = s => !still.matches && s.querySelectorAll('.stats b, .huge, .tug-num:not(.small) b, .score-line b, .row > .n:last-child, .row.own > .n').forEach(el => {
+    const to = el.dataset.n ??= el.textContent, start = performance.now() + 200 + 120 * (parseFloat(getComputedStyle(el).getPropertyValue('--d')) || 0);
+    const step = now => { if (el.step !== step) return; const k = Math.min(1, Math.max(0, (now - start) / 900));
+      el.textContent = k < 1 && s.classList.contains('on') ? to.replace(/\d+/g, n => Math.round(n * (1 - (1 - k) ** 3))) : to;
+      if (el.textContent !== to) requestAnimationFrame(step); };
+    el.step = step; requestAnimationFrame(step); });
   const resume = () => { if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } };
   go = n => {
     i = Math.max(0, Math.min(slides.length - 1, n)); elapsed = 0; story.style.setProperty('--cfg', colours(i)[1]);
     for (let k = i; k < i + 3; k++) loadSlide(k);
-    els.forEach((s, j) => { s.classList.toggle('on', j === i); if (j === i) s.querySelectorAll('.rise').forEach(r => { r.style.animation = 'none'; r.offsetWidth; r.style.animation = ''; }); });
+    els.forEach((s, j) => s.classList.toggle('on', j === i)); count(els[i]);
     fills.forEach((f, j) => { f.style.transform = `scaleX(${j < i ? 1 : 0})`; });
     if (!stopped) resume();
   };
-  const setStopped = v => { stopped = v; pause.textContent = v ? '▶' : '❚❚'; pause.setAttribute('aria-label', v ? 'Играть' : 'Пауза'); if (!v) resume(); };
+  const setStopped = v => { stopped = v; story.classList.toggle('paused', v);pause.textContent = v ? '▶' : '❚❚'; pause.setAttribute('aria-label', v ? 'Играть' : 'Пауза'); if (!v) resume(); };
   pause.onclick = () => setStopped(!stopped);
   const tick = now => {
     if (!held && !stopped && !document.hidden) elapsed += Math.min(now - last, 100);

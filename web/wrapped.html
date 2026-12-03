@@ -66,9 +66,40 @@
   .end a, .end button { all: unset; box-sizing: border-box; cursor: pointer; min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 99px; font: 800 15px Manrope, sans-serif; text-align: center; }
   .end .primary { background: #fff; color: #000; grid-column: span 2; } .end > :last-child:nth-child(even) { grid-column: span 2; } .end .ghost { border: 2px solid currentColor; }
   .tap { position: absolute; z-index: 4; top: 0; bottom: 0; } .tap.l { left: 0; width: 33%; } .tap.r { right: 0; width: 67%; }
-  .rise { animation: rise .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--d, 0) * 120ms); }
+  /* Live background: light and shade drift over the slide colour, topographic lines turn slowly. Both stay under the content. */
+  /* isolation keeps the layers above the slide colour. The slide then sits over the tap zones, so taps pass through it to them, except on the buttons. */
+  .slide { isolation: isolate; z-index: 5; pointer-events: none; } .end { pointer-events: auto; }
+  .slide::before, .slide::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
+  .slide::before { inset: -30%; mix-blend-mode: soft-light; background: radial-gradient(closest-side at 32% 30%, rgba(255,255,255,.85), transparent), radial-gradient(closest-side at 70% 72%, rgba(0,0,0,.7), transparent); }
+  .slide::after { inset: -40%; background: repeating-radial-gradient(ellipse 60% 45% at 62% 38%, transparent 0 22px, color-mix(in srgb, var(--fg, #fff) 10%, transparent) 22px 23.5px);
+    mask-image: radial-gradient(closest-side at 62% 40%, #000, transparent); }
+  .slide:nth-child(even)::before, .slide:nth-child(even)::after { scale: -1 1; } /* mirrored, so neighbours do not look the same */
+  .story.paused .slide::before, .story.paused .slide::after { animation-play-state: paused; } /* the pause button stops the endless motion too */
+  @keyframes drift { to { transform: translate(8%, -6%) rotate(30deg) scale(1.15); } }
+  @keyframes turn { to { transform: rotate(-24deg) scale(1.2); } }
   @keyframes rise { from { opacity: 0; transform: translateY(24px) scale(.97); } }
-  @media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
+  @keyframes enter { from { opacity: 0; transform: translateX(-16px); } } /* sideways, so a list's scrollHeight that fit0 measures stays the same */
+  @keyframes flip { from { opacity: 0; transform: perspective(500px) rotateY(75deg); } }
+  @keyframes wipe { from { clip-path: inset(0 100% 0 0); } }
+  @keyframes grow { from { clip-path: inset(100% 0 0 0); } }
+  @property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
+  @keyframes fill { from { --p: 0; } }
+  /* Staggered children: JS sets --sibling-index where sibling-index() is missing */
+  .rows > *, .gen-col > *, .box > *, .board > *, .card > * { --si: var(--sibling-index, 1); }
+  @supports (animation-delay: calc(sibling-index() * 0.1s)) { .rows > *, .gen-col > *, .box > *, .board > *, .card > * { --si: sibling-index(); } }
+  /* Animations run only on the open slide, so they restart on each visit. --d is the step of the block's rise. */
+  @media (prefers-reduced-motion: no-preference) {
+    .slide.on::before { animation: drift 16s ease-in-out infinite alternate; }
+    .slide.on::after { animation: turn 24s ease-in-out infinite alternate; }
+    .slide.on .rise { animation: rise .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--d, 0) * 120ms); }
+    .slide.on :is(.rows, .gen-col, .box) > * { animation: enter .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--d, 0) * 120ms + var(--si) * 70ms); }
+    .slide.on .board > * { animation: flip .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(200ms + var(--si) * 90ms); }
+    .slide.on .card > * { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(300ms + var(--si) * 110ms); }
+    .slide.on .bar i, .slide.on .tug { animation: wipe 1s cubic-bezier(.3,.7,.2,1) both; animation-delay: calc(var(--d, 0) * 120ms + 250ms); }
+    .slide.on .ring { animation: fill 1.2s cubic-bezier(.3,.7,.2,1) both; animation-delay: calc(var(--d, 0) * 120ms + 200ms); }
+    .slide.on .step .block { animation: grow .7s cubic-bezier(.2,.8,.2,1) both; } /* bronze, silver, then gold */
+    .slide.on .s3 .block { animation-delay: .4s; } .slide.on .s2 .block { animation-delay: .65s; } .slide.on .s1 .block { animation-delay: .9s; }
+  }
   .closed { position: fixed; inset: 0 0 var(--pl-h, 0px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
   .closed h1 { margin: 0; font: 900 clamp(32px, 7vw, 60px)/1.05 Unbounded, sans-serif; } .closed em { font-style: normal; color: var(--pink); } .closed p { color: var(--muted); margin: 0; }
   .closed a { color: var(--pink2); font-weight: 700; }
