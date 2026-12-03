@@ -119,6 +119,15 @@ def api_img(request):
 def api_config(_request):
     return _json({'deadline': settings.DEADLINE.isoformat(), 'timezone': settings.TIMEZONE.key, 'closed': settings.closed(), 'published': settings.published()})
 
+async def api_client_error(request):  # report.js sends the errors a visitor's browser hit. One json line in the container log, read with docker logs.
+    try: d = json.loads(await _read_body(request, 4096))
+    except ValueError: return _err(400)
+    if not isinstance(d, dict): return _err(400)
+    line = {k: str(d.get(k, ''))[:1000] for k in ('page', 'msg')} | {'ua': request.headers.get('user-agent', '')[:200]}
+    line['page'] = re.sub(r'/admin/[^/\s?]+', '/admin/***', line['page'])
+    logging.getLogger('uvicorn.error').warning('client error %s', json.dumps(line, ensure_ascii=False))  # json keeps a message with newlines on one line
+    return Response(status_code=204)
+
 def api_forms_list(_request):
     if not settings.published(): return _json({'error': 'not published yet'}, status=403)
     return _json(public_forms(), max_age=60)
@@ -358,6 +367,7 @@ app = Starlette(
         Route('/api/mvs', api_mvs, methods=['GET']),
         Route('/api/img', api_img, methods=['GET']),
         Route('/api/config', api_config, methods=['GET']),
+        Route('/api/client-error', api_client_error, methods=['POST']),
         Route('/api/forms', api_forms_list, methods=['GET']),
         Route('/api/forms', api_forms_create, methods=['POST']),
         Route('/api/forms/{fid}', api_form, methods=['GET', 'PUT', 'DELETE']),

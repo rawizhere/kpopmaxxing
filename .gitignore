@@ -14,6 +14,8 @@ assets/*.txt
 # runtime data and local tooling
 data/
 data-prod/
+# the author's notes and ideas, not part of the project
+docs/
 # scripts that work only with the author's server and the gemfactory DB
 scripts/export_mvs.sh
 scripts/pull_prod.sh

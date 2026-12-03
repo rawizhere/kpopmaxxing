@@ -57,7 +57,9 @@
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { all: unset; box-sizing: border-box; min-height: 34px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; border-radius: 999px; font: 600 0.8125rem Manrope, sans-serif; color: #E9E2F3; cursor: pointer; box-shadow: inset 0 0 0 1px #3A3148; }
   .chip.on { background: var(--text); color: var(--ink); box-shadow: none; } .chip i { width: 11px; height: 11px; border-radius: 99px; }
-  .status { font-size: 0.8125rem; color: var(--muted); } .status.err { color: #FF8C8C; }
+  .status { font-size: 0.8125rem; color: var(--muted); } .status.err { color: #FF8C8C; } .nick-note { padding: 0 8px 12px; }
+  .left { margin: 0 0 16px; padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .left b { display: block; margin-top: 2px; font: 700 1.125rem Unbounded, sans-serif; color: var(--text); } .left.soon b { color: var(--pink2); }
   .ro .tools, .ro .img::after, .ro #reset { display: none !important; } /* !important beats the hover rule for .tools below */ .ro .img { cursor: default; outline-style: solid; }
   .ro .img:not(.has):hover { outline-color: #4A3F5A; } .ro .img.has:hover { outline: none; }
   .note { margin: 0; font-size: 0.8125rem; line-height: 1.5; color: var(--muted); } .note kbd { font: 600 0.75rem Manrope, sans-serif; padding: 1px 6px; border-radius: 6px; background: var(--line); color: var(--text); }
@@ -160,8 +162,10 @@
 
 <div class="editor">
   <div class="side">
+    <p class="left" id="left" hidden></p>
     <div class="label">АВТОР</div>
     <div class="author" id="author"></div>
+    <p class="note nick-note" id="nick-warn" hidden>Без ника анкета не попадает в итоги и подробную статистику</p>
     <div class="label">КАТЕГОРИИ</div>
     <nav id="cats" aria-label="Категории"></nav>
   </div>
@@ -177,6 +181,7 @@
 <dialog id="dlg" closedby="any" aria-label="Превью постера"><img alt="Превью анкеты"><form method="dialog"><button class="btn btn-ghost">Закрыть</button></form></dialog>
 <input type="file" id="file" accept="image/*" hidden>
 
+<script src="/report.js"></script>
 <script src="/ask.js"></script>
 <script src="/categories.js"></script>
 <script src="/layout.js"></script>

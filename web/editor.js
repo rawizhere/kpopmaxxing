@@ -91,7 +91,7 @@ async function fetchBlob(url, opt = {}, tries = 3) {
   throw lastErr;
 }
 const statusEl = document.getElementById('status');
-const status = (t, err) => { statusEl.textContent = t; statusEl.classList.toggle('err', !!err); };
+const status = (t, err) => { statusEl.textContent = t; statusEl.classList.toggle('err', !!err); if (err) clientError('status: ' + t); };
 let loaded = false, readOnly = false, saveTimer = 0, loadSeq = 0;
 let version = '', saving = Promise.resolve(); // the server state this page last loaded or saved, and the saves sent one after another
 const unsaved = new Set(); // pictures whose upload failed, retried with the next save
@@ -299,7 +299,7 @@ function input(id) {
   n.dataset.id = id;
   n.placeholder = e.ph ?? ''; n.setAttribute('aria-label', `${nomLabel(id)}: ${e.ph || 'ответ'}`);
   if (e.max) n.maxLength = e.max;
-  if (id === 'avatar-cap') { n.setAttribute('autocorrect', 'off'); n.setAttribute('autocapitalize', 'none'); n.spellcheck = false; }
+  if (id === 'avatar-cap') { n.setAttribute('autocorrect', 'off'); n.setAttribute('autocapitalize', 'none'); n.spellcheck = false; n.setAttribute('aria-describedby', 'nick-warn'); }
   n.oninput = () => { state.texts[id] = n.value; save(1200); };
   els[id] = { t: n };
   return n;
@@ -602,6 +602,7 @@ let pvTimer = 0;
 function changed() {
   const pct = filledPct(state);
   document.getElementById('done').textContent = pct + '%';
+  document.getElementById('nick-warn').hidden = !loaded || readOnly || !!state.texts['avatar-cap']?.trim(); // wrapped skips forms without a nick
   document.getElementById('bar').style.width = pct + '%';
   CATS.forEach((c, i) => catBtns[i].lastChild.textContent = `${c.nominations.filter(filledNom).length}/${c.nominations.length}`);
   themeChips.forEach(b => { const on = b.dataset.theme === state.theme; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
@@ -716,5 +717,18 @@ function lock() { // After the deadline the page only shows the questionnaire an
   status('Сбор анкет закрыт: анкету можно только смотреть и скачать');
 }
 showCat(0);
-fetch('/api/config').then(r => r.json()).then(c => { if (c.closed && !ADMIN) lock(); }).catch(() => {}).finally(load);
+function countdown(c) { // the time left in the header, like the timer on the home page
+  const el = document.getElementById('left'), end = new Date(c.deadline), pad = n => String(n).padStart(2, '0');
+  el.title = 'Сбор закрывается ' + end.toLocaleString('ru-RU', { timeZone: c.timezone, day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) + ' по Москве';
+  const tick = () => {
+    const s = Math.max(0, Math.floor((end - Date.now()) / 1000));
+    el.replaceChildren('До конца сбора ', h('b', '', `${s >= 86400 ? Math.floor(s / 86400) + ' д ' : ''}${pad(Math.floor(s / 3600) % 24)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`));
+    el.classList.toggle('soon', s < 86400);
+    if (s) return;
+    clearInterval(timer); el.hidden = true;
+    fetch('/api/config').then(r => r.json()).then(c => { if (c.closed && !ADMIN) lock(); }).catch(() => {}); // the server decides, the local clock may be off
+  };
+  const timer = setInterval(tick, 1000); el.hidden = false; tick();
+}
+fetch('/api/config').then(r => r.json()).then(c => { if (!c.closed) countdown(c); else if (!ADMIN) lock(); }).catch(() => {}).finally(load);
 document.fonts.ready.then(changed); // redraw the preview once the web fonts arrive

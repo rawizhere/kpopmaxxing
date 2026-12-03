@@ -68,7 +68,7 @@ function build(w) {
       h('div', '', h('b', '', String(idolTop.length)), plural(idolTop.length, 'айдолка', 'айдолки', 'айдолок'))), 2));
 
   // 2. Music
-  const rel = id => nom[id].top.map(t => ({ ...it(t, t.artist), v: t.points, say: `${t.points} б.` })); // ranked lists sort by points
+  const rel = id => nom[id].top.map(t => ({ ...it(t, t.artist), v: t.points, say: `${t.points}\u00a0б.` })); // ranked lists sort by points
   for (const [id, title, view] of [['albums', 'Альбом года', heroBars], ['titles', 'Заглавка года', vinyl], ['mvs', 'Клип года', grid6], ['tracks', 'Лучшие треки', sideHero]])
     if (nom[id]?.top.length) add(...head(nom[id].title, title), ...view(rel(id)));
 
@@ -88,7 +88,7 @@ function build(w) {
   if (idolTop[0]?.votes >= 3)
     add(...head('Айдолка года', 'Больше всех баллов'), ...podium(idolTop.map(t => {
       const grp = t.group;
-      return { name: t.name, grp, img: t.img, v: t.points, say: `${t.points} б.`,
+      return { name: t.name, grp, img: t.img, v: t.points, say: `${t.points}\u00a0б.`,
         sub: [grp, `${t.cats.length} ${plural(t.cats.length, 'номинация', 'номинации', 'номинаций')}`].filter(Boolean).join(' · ') };
     })));
   if (idolTop[0]?.votes >= 3) slides.at(-1).theme = ['radial-gradient(120% 70% at 50% 35%, #4A1A7A, #12061F 75%)', '#fff']; // dark, so gold, silver and bronze stand out
@@ -97,15 +97,15 @@ function build(w) {
   if (board.length >= 4) {
     const won = {}; for (const n of board) for (const t of lead(n)) (won[t.name] ||= { t, k: 0 }).k++;
     const most = Math.max(...Object.values(won).map(x => x.k)), queens = Object.values(won).filter(x => x.k === most); // a tie shows them all
-    add(...head('Звания', 'Доска званий'), h('div', 'board', ...board.map((n, j) => { const l = lead(n);
-        return rise(h('div', '', h('div', 'duo', ...l.slice(0, 2).map(t => th(t.img, '', 'face-s'))),
-          h('div', 'nm', h('span', '', one(n.title)), h('strong', '', l.map(bare).join(' · ')), h('em', '', votes(l[0].votes)))), 2 + Math.floor(j / 2)); })),
+    add(...head('Звания', 'Доска званий'), rise(h('div', 'board', ...board.map(n => { const l = lead(n);
+        return h('div', '', h('div', 'duo', ...l.slice(0, 2).map(t => th(t.img, '', 'face-s'))),
+          h('div', 'nm', h('span', '', one(n.title)), h('strong', '', l.map(bare).join(' · ')), h('em', '', votes(l[0].votes)))); })), 2), // one rise for the board: a per-cell transform would inflate the height fit0 measures
       most >= 2 && rise(h('div', 'worst', th(queens[0].t.img, '', 'th r'), h('div', '', h('small', 'kicker', 'Больше всех званий'), h('b', '', queens.map(x => bare(x.t)).join(' · ')), `${most} из ${board.length}`)), 8));
   }
   const bias = nom.biases, mak = nom.maknae;
   if (bias?.top.length >= 3)
     add(...head('Мои девочки', 'Любимые биаски'), rise(h('div', 'bubbles', ...bias.top.slice(0, 6).map(t => {
-        const d = h('div', '', th(t.img, '', 'face'), h('b', '', bare(t)), h('span', '', [t.group, `${t.points} б.`].filter(Boolean).join(' · ')));
+        const d = h('div', '', th(t.img, '', 'face'), h('b', '', bare(t)), h('span', '', [t.group, `${t.points}\u00a0б.`].filter(Boolean).join(' · ')));
         d.style.setProperty('--s', .6 + .4 * t.points / bias.top[0].points); return d; })), 2), // the more points, the bigger the face
       won2(mak) && rise(h('div', 'worst', h('div', 'duo', ...won2(mak).map(t => th(t.img, '', 'face-s'))), h('div', '', h('small', 'kicker', 'Макнэ года'), h('b', '', won2(mak).map(bare).join(' · ')), votes(mak.top[0].votes))), 3));
   const rings = (kicker, title, list) => { for (let i = 0; i < list.length; i += 6)
@@ -119,7 +119,7 @@ function build(w) {
   if (w.agencies.length) {
     const worst = nom['agency-worst'];
     add(...head('Агентства', 'Чьих артистов любим'),
-      rows(w.agencies.slice(0, 5), a => h('li', 'row ag', a.img ? logo(a.img) : h('span', 'logo', mono(a.name)), h('div', 'nm', h('strong', '', `${short(a.name)} · ${a.points} б.`),
+      rows(w.agencies.slice(0, 5), a => h('li', 'row ag', a.img ? logo(a.img) : h('span', 'logo', mono(a.name)), h('div', 'nm', h('strong', '', `${short(a.name)} · ${a.points}\u00a0б.`),
         h('p', 'chips', ...a.list.slice(0, 3).map(([n, v]) => h('span', '', `${n} ${v}`))))), 2),
       clear(worst) && rise(h('div', 'worst', worst.top[0].img ? logo(worst.top[0].img) : h('span', 'logo', '?'), h('div', '', h('small', 'kicker', 'Худшее агентство'), h('b', '', short(worst.top[0].name)), `${worst.top[0].votes} из ${worst.respondents}`)), 3));
   }
@@ -133,8 +133,8 @@ function build(w) {
     const odd = reps.filter(x => x.down > x.up && x.love)[0];
     add(...head('Агентства', 'Лейбл против артистов'),
       rows(reps.slice(0, 5), x => h('li', 'row ag', x.img ? logo(x.img) : h('span', 'logo', mono(x.name)), h('div', 'nm', h('strong', '', `${short(x.name)} · 👍 ${x.up} · 👎 ${x.down}`),
-        h('span', '', x.love ? `за артистов ${x.love} б.: ${[...new Set(x.list)].slice(0, 3).join(', ')}` : 'за артистов 0'), meter(x.love, Math.max(1, reps[0].love)))), 2),
-      odd && rise(h('div', 'worst', odd.img ? logo(odd.img) : h('span', 'logo', '?'), h('div', '', h('small', 'kicker', 'Ругаем, но слушаем'), h('b', '', short(odd.name)), `${odd.love} б. за его артистов`)), 3));
+        h('span', '', x.love ? `за артистов ${x.love}\u00a0б.: ${[...new Set(x.list)].slice(0, 3).join(', ')}` : 'за артистов 0'), meter(x.love, Math.max(1, reps[0].love)))), 2),
+      odd && rise(h('div', 'worst', odd.img ? logo(odd.img) : h('span', 'logo', '?'), h('div', '', h('small', 'kicker', 'Ругаем, но слушаем'), h('b', '', short(odd.name)), `${odd.love}\u00a0б. за его артистов`)), 3));
   }
 
   // 5. The finale with generations, how alike we are and the summary
@@ -143,7 +143,7 @@ function build(w) {
     const p = pct(g[5].points, g[5].points + g[4].points);
     const won = { 5: 0, 4: 0 }; for (const n of noms) if (clear(n) && gen(n.top[0]) in won) won[gen(n.top[0])]++;
     const tug = h('div', 'tug', h('i'), h('i')); tug.children[0].style.flex = p; tug.children[1].style.flex = 100 - p;
-    const side = x => h('div', 'gen-col', h('small', 'kicker', GENS(x.gen), h('br'), `${x.points} б.`),
+    const side = x => h('div', 'gen-col', h('small', 'kicker', GENS(x.gen), h('br'), `${x.points}\u00a0б.`),
       ...x.list.slice(0, 4).map(([n, v]) => h('div', 'row', th(artImg[n], '', 'th r'), nm(n, String(v)))));
     add(...head('Битва поколений', '5th gen против 4th gen'),
       rise(h('div', 'tug-num', h('b', '', p + '%'), h('b', '', 100 - p + '%')), 2), rise(tug, 2), rise(h('div', 'tug-num small', h('span', '', GENS(5)), h('span', '', GENS(4))), 2),
@@ -164,14 +164,14 @@ function build(w) {
     const t1 = tastes[0], ex = t1.own.filter(([id], i, all) => all.findIndex(e => e[0] === id) === i).slice(0, 4); // one example per nomination
     add(...head('Свой вкус', 'Никто больше не назвал'), rise(h('b', 'huge frac', t1.p + '%'), 2), rise(h('p', 'sub', `ответов ${t1.nick} не совпали ни с кем`), 2),
       rise(h('p', 'chips', ...ex.map(([, s]) => h('span', '', s))), 3),
-      rows(tastes.slice(1, 5), x => h('li', 'row', h('b', 'n', x.p + '%'), nm(x.nick, `${x.own.length} ${plural(x.own.length, 'свой', 'своих', 'своих')} из ${x.all}`)), 4));
+      rows(tastes.slice(1, 5), x => h('li', 'row own', h('b', 'n', x.p + '%'), nm(x.nick, `${x.own.length} ${plural(x.own.length, 'свой', 'своих', 'своих')} из ${x.all}`)), 4));
   }
 
   // Top couples are the closest pairs, each person in one pair only
   const used = new Set(), couples = [];
   for (const m of w.matches) if (!used.has(m.pair[0]) && !used.has(m.pair[1]) && couples.length < 5) { couples.push(m); used.add(m.pair[0]); used.add(m.pair[1]); }
   if (couples.length)
-    add(...head('Мэтчи года', 'Топ парочки'), rows(couples, (m, i) => h('li', 'couple', h('div', 'row', h('b', 'n', String(i + 1)), h('div', 'nm', h('strong', 'pair', h('i', '', m.pair[0]), '♥', h('i', '', m.pair[1])), h('span', '', `${m.shared} ${plural(m.shared, 'общий артист', 'общих артиста', 'общих артистов')} · ${m.same} ${plural(m.same, 'одинаковый ответ', 'одинаковых ответа', 'одинаковых ответов')}`)), h('b', 'n', m.score + '%')),
+    add(...head('Мэтчи года', 'Топ парочки'), rows(couples, (m, i) => h('li', 'couple', h('div', 'row', h('b', 'n', String(i + 1)), h('div', 'nm', h('strong', 'pair', h('i', '', m.pair[0]), '♥', h('i', '', m.pair[1])), h('span', '', `${m.shared} ${plural(m.shared, 'общий артист', 'общих артиста', 'общих артистов')}\n${m.same} ${plural(m.same, 'одинаковый ответ', 'одинаковых ответа', 'одинаковых ответов')}`)), h('b', 'n', m.score + '%')),
       h('div', 'faces', ...m.names.slice(0, 8).map(n => th(artImg[n], '', 'face-s')))), 2));
 
   // The summary card, like the last Spotify Wrapped slide.
@@ -210,15 +210,25 @@ function play(slides) {
 
   let i = 0, elapsed = 0, held = false, stopped = false, running = false, last = 0, down = 0;
   const loadSlide = idx => els[idx]?.querySelectorAll('img[data-src]').forEach(m => { m.setAttribute('src', m.dataset.src); m.removeAttribute('data-src'); });
+  if (!CSS.supports('animation-delay: calc(sibling-index() * 0.1s)'))
+    story.querySelectorAll('.rows, .gen-col, .box, .board, .card').forEach(p => [...p.children].forEach((c, k) => c.style.setProperty('--sibling-index', k + 1)));
+  // Numbers count up from zero as their block rises. A newer run or leaving the slide ends the old run on the final text.
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const count = s => !still.matches && s.querySelectorAll('.stats b, .huge, .tug-num:not(.small) b, .score-line b, .row > .n:last-child, .row.own > .n').forEach(el => {
+    const to = el.dataset.n ??= el.textContent, start = performance.now() + 200 + 120 * (parseFloat(getComputedStyle(el).getPropertyValue('--d')) || 0);
+    const step = now => { if (el.step !== step) return; const k = Math.min(1, Math.max(0, (now - start) / 900));
+      el.textContent = k < 1 && s.classList.contains('on') ? to.replace(/\d+/g, n => Math.round(n * (1 - (1 - k) ** 3))) : to;
+      if (el.textContent !== to) requestAnimationFrame(step); };
+    el.step = step; requestAnimationFrame(step); });
   const resume = () => { if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } };
   go = n => {
     i = Math.max(0, Math.min(slides.length - 1, n)); elapsed = 0; story.style.setProperty('--cfg', colours(i)[1]);
     for (let k = i; k < i + 3; k++) loadSlide(k);
-    els.forEach((s, j) => { s.classList.toggle('on', j === i); if (j === i) s.querySelectorAll('.rise').forEach(r => { r.style.animation = 'none'; r.offsetWidth; r.style.animation = ''; }); });
+    els.forEach((s, j) => s.classList.toggle('on', j === i)); count(els[i]);
     fills.forEach((f, j) => { f.style.transform = `scaleX(${j < i ? 1 : 0})`; });
     if (!stopped) resume();
   };
-  const setStopped = v => { stopped = v; pause.textContent = v ? '▶' : '❚❚'; pause.setAttribute('aria-label', v ? 'Играть' : 'Пауза'); if (!v) resume(); };
+  const setStopped = v => { stopped = v; story.classList.toggle('paused', v);pause.textContent = v ? '▶' : '❚❚'; pause.setAttribute('aria-label', v ? 'Играть' : 'Пауза'); if (!v) resume(); };
   pause.onclick = () => setStopped(!stopped);
   const tick = now => {
     if (!held && !stopped && !document.hidden) elapsed += Math.min(now - last, 100);
@@ -239,7 +249,7 @@ function play(slides) {
     else if (e.key === ' ' && !e.target.closest('a, button')) { e.preventDefault(); setStopped(!stopped); }
   });
   // Lists show as many rows as the screen fits, so a short phone drops the last rows first.
-  const fit0 = () => story.querySelectorAll('.rows, .gen-col, .box').forEach(ol => { const li = [...ol.children]; li.forEach(x => { x.hidden = false; });
+  const fit0 = () => story.querySelectorAll('.rows, .gen-col, .box, .board').forEach(ol => { const li = [...ol.children]; li.forEach(x => { x.hidden = false; });
     for (let k = li.length - 1; k > 0 && ol.scrollHeight > ol.clientHeight; k--) li[k].hidden = true; });
   const fit = () => { story.style.setProperty('--k', Math.max(1, story.clientWidth / 420)); requestAnimationFrame(fit0); };
   new ResizeObserver(fit).observe(story); document.fonts?.ready.then(fit);
@@ -259,4 +269,4 @@ fetch(ADMIN ? `/api/admin/${ADMIN}/wrapped` : '/api/wrapped', { cache: 'no-cache
   const w = await r.json();
   if (!w.forms) return app.replaceChildren(h('div', 'closed', h('h1', '', 'Пока ', h('em', '', 'пусто')), h('p', '', 'Ни одной заполненной анкеты.')));
   play(build(w));
-}).catch(e => app.replaceChildren(h('div', 'closed', h('p', '', 'Не удалось загрузить итоги, обнови страницу. ' + e))));
+}).catch(e => (clientError('load: ' + e), app.replaceChildren(h('div', 'closed', h('p', '', 'Не удалось загрузить итоги, обнови страницу. ' + e)))));

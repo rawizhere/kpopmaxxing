@@ -12,6 +12,7 @@ Lookups
 
 Questionnaires have no accounts. The random form id in /a/<id> is the key, and anyone with the link can edit.
   GET  /api/config                             returns {deadline, timezone, closed, published}.
+  POST /api/client-error                       takes {page, msg} from report.js and writes it to the server log.
   POST /api/forms                              creates a questionnaire and returns {id}.
   GET  /api/forms                              returns all non-excluded questionnaires with an author once results are published.
   GET  /api/forms/<id>                         returns {state, images: {slot: pub}}. A new picture gets a new pub.

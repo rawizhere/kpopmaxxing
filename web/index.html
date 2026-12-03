@@ -59,6 +59,7 @@
   </div>
   <p class="note" id="note">Анкета сохраняется сама. Вернуться к ней можно по личной ссылке, она есть в редакторе под кнопкой «Моя ссылка». Сохрани её, если будешь заполнять с другого устройства.</p>
 </main>
+<script src="/report.js"></script>
 <script src="/ask.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -110,7 +111,7 @@ checked.then(() => fetch('/api/config')).then(r => r.json()).then(cfg => {
     if (left === 0) { clearInterval(timer); setTimeout(() => location.reload(), 1500); } // The server decides, so reload to ask it.
   };
   const timer = setInterval(tick, 1000); tick();
-}).catch(() => { $('when').textContent = 'Сервер не отвечает, попробуй обновить страницу'; show(false); });
+}).catch(e => { clientError('config: ' + e); $('when').textContent = 'Сервер не отвечает, попробуй обновить страницу'; show(false); });
 </script>
 <script src="/player.js"></script>
 </body>
