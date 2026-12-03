@@ -32,4 +32,4 @@ function ask(text, ok = 'Да', cancel = 'Отмена') {
     d.showModal();
   });
 }
-const tell = text => ask(text, 'Понятно', null);
+const tell = text => (window.clientError?.('tell: ' + text), ask(text, 'Понятно', null)); // report.js sends the failure to the server log

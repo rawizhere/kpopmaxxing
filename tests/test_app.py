@@ -330,6 +330,16 @@ class HttpBehavior(unittest.TestCase):
             app._MaskAdminToken().filter(rec)
             self.assertNotIn('super-secret-token', rec.getMessage())
             self.assertIn('/admin/***/wrapped', rec.getMessage())
+            # a browser error lands in the log as one line, without the admin token
+            with self.assertLogs('uvicorn.error', 'WARNING') as logs:
+                c.request('POST', '/api/client-error', body=json.dumps({'page': '/admin/tok123/a/x', 'msg': 'boom\nline2'}))
+                r = c.getresponse(); r.read()
+            self.assertEqual(r.status, 204)
+            self.assertIn('boom\\nline2', logs.output[0])
+            self.assertNotIn('tok123', logs.output[0])
+            c.request('POST', '/api/client-error', body=b'[1]')
+            r = c.getresponse(); r.read()
+            self.assertEqual(r.status, 400)
         finally:
             c.close()
             stop()

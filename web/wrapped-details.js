@@ -457,4 +457,4 @@ fetch(ADMIN ? `/api/admin/${ADMIN}/wrapped` : '/api/wrapped', { cache: 'no-cache
   if (r.status === 403) { const a = h('a', '', 'На главную'); a.href = '/'; return app.replaceChildren(h('h2', '', 'Итоги ', h('em', '', 'скоро')), h('p', 'muted', 'Подробные данные откроются вместе с итогами. '), a); }
   if (!r.ok) throw new Error(r.status);
   render(await r.json());
-}).catch(e => app.replaceChildren(h('p', 'muted', 'Не удалось загрузить итоги, обнови страницу. ' + e)));
+}).catch(e => (clientError('load: ' + e), app.replaceChildren(h('p', 'muted', 'Не удалось загрузить итоги, обнови страницу. ' + e))));

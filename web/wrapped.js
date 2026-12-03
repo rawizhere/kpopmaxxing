@@ -259,4 +259,4 @@ fetch(ADMIN ? `/api/admin/${ADMIN}/wrapped` : '/api/wrapped', { cache: 'no-cache
   const w = await r.json();
   if (!w.forms) return app.replaceChildren(h('div', 'closed', h('h1', '', 'Пока ', h('em', '', 'пусто')), h('p', '', 'Ни одной заполненной анкеты.')));
   play(build(w));
-}).catch(e => app.replaceChildren(h('div', 'closed', h('p', '', 'Не удалось загрузить итоги, обнови страницу. ' + e))));
+}).catch(e => (clientError('load: ' + e), app.replaceChildren(h('div', 'closed', h('p', '', 'Не удалось загрузить итоги, обнови страницу. ' + e)))));
