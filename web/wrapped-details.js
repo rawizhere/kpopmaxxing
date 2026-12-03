@@ -27,8 +27,6 @@ const pic = (src, name, onFail) => { const ph = () => h('span', 'ph', ini(name))
   return i; };
 const plural = (n, one, few, many) => n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many;
 const pad = n => String(n).padStart(2, '0');
-const SHOW = 5, SHOW_WIDE = 12;
-
 const GENS = g => g + ({ 1: 'st', 2: 'nd', 3: 'rd' }[g] || 'th') + ' gen';
 const GEN = g => g ? h('span', 'gen g' + g, GENS(g)) : null;
 
@@ -40,8 +38,10 @@ toggleVotersBtn.onclick = () => {
   toggleVotersBtn.setAttribute('aria-pressed', String(!hidden));
 };
 
+const CHIPS = 6; // tag lists show this many until the row is opened
 function chipList(list, isVoters) {
-  return h('div', isVoters ? 'chips voters' : 'chips', ...list.map(([a, b, isNick]) => {
+  const more = !isVoters && list.length > CHIPS ? h('span', 'chip-tag more-n', `+${list.length - CHIPS}`) : null;
+  return h('div', isVoters ? 'chips voters' : 'chips', more, ...list.map(([a, b, isNick]) => {
     if (isNick) {
       const btn = h('button', 'vchip', a, b ? h('b', '', b) : null);
       btn.type = 'button';
@@ -53,15 +53,14 @@ function chipList(list, isVoters) {
   }));
 }
 
+const nickBtn = nick => { const b = h('button', 'vchip', nick); b.type = 'button'; b.title = nick; b.dataset.nick = nick; b.onclick = () => setVoter(activeVoter === nick ? null : nick); return b; };
+
+// Every list scrolls inside its card, so a long nomination never moves the tiles around it.
 function card(id, title, sub, rows, { wide, before, unit = '', isFree = false, voterAware = false } = {}) {
-  const show = wide ? SHOW_WIDE : SHOW, max = Math.max(1, ...rows.map(r => r.v || 0));
+  const max = Math.max(1, ...rows.map(r => r.v || 0));
   const soleTop = rows.length === 1 || (rows.length > 1 && (rows[0].v > rows[1].v || (rows[0].pts || 0) > (rows[1].pts || 0)));
   const list = h('ol', 'rows', ...rows.map((r, i) => {
     if (isFree) {
-      const nickBtn = h('button', 'vchip', r.nick);
-      nickBtn.type = 'button';
-      nickBtn.dataset.nick = r.nick;
-      nickBtn.onclick = () => setVoter(activeVoter === r.nick ? null : r.nick);
       let imgEl = null;
       if (r.img) {
         const btn = h('button', 'free-img-btn');
@@ -73,7 +72,7 @@ function card(id, title, sub, rows, { wide, before, unit = '', isFree = false, v
         imgEl = btn;
       }
       const txtEl = h('span', !r.name || r.name === 'фото' ? 'free-txt muted' : 'free-txt', r.name || 'фото');
-      const li = h('li', 'r free', imgEl, nickBtn, txtEl);
+      const li = h('li', 'r free', imgEl, nickBtn(r.nick), txtEl);
       li.dataset.text = `${r.nick} ${r.name || ''}`.toLowerCase();
       li.dataset.voters = '\x1f' + r.nick + '\x1f';
       return li;
@@ -81,19 +80,15 @@ function card(id, title, sub, rows, { wide, before, unit = '', isFree = false, v
     const bar = h('div', 'bar', h('i')); bar.firstChild.style.width = Math.round(r.v / max * 100) + '%';
     const hasVoters = !!(r.voters && r.chips?.length);
     const cls = ['r', i === 0 && soleTop ? 'top1' : '', hasVoters ? 'has-voters' : ''].filter(Boolean).join(' ');
-    const titleLine = h('div', 't', h('b', '', r.name), !r.sub ? GEN(r.gen) : null);
+    const name = r.nick ? nickBtn(r.nick) : h('b', '', r.name); name.title = r.name;
+    const titleLine = h('div', 't', name, !r.sub ? GEN(r.gen) : null);
     const subLine = (r.sub || (r.sub && r.gen)) ? h('div', 'r-sub', r.sub ? h('span', '', r.sub) : null, GEN(r.gen)) : null;
     const li = h('li', cls, h('span', 'n', String(i + 1)), 'img' in r ? pic(r.img, r.name) : h('span', 'ph', ini(r.name)),
       h('div', 'nm', titleLine, subLine, bar, ...(r.notes || []).map(([nick, note]) => h('p', 'note', `«${note}» · ${nick}`))),
       h('div', 'v', String(r.v) + unit, r.small ? h('small', '', r.small) : null),
       r.chips?.length ? chipList(r.chips, !!r.voters) : null);
-    if (hasVoters) {
-      li.title = 'Нажми, чтобы показать кто голосовал';
-      li.onclick = ev => {
-        if (ev.target.closest('button, a') || !document.body.classList.contains('hide-voters')) return;
-        li.classList.toggle('open');
-      };
-    }
+    if (hasVoters) li.title = 'Нажми, чтобы показать кто голосовал';
+    li.onclick = ev => { if (!ev.target.closest('button, a')) li.classList.toggle('open'); }; // an open row also shows its full name
     li.dataset.text = [r.name, r.sub, ...(r.chips || []).map(c => c[0]), ...(r.voters || []), ...(r.notes || []).map(x => x[1]), r.text].join(' ').toLowerCase();
     li.dataset.voters = r.voters ? '\x1f' + r.voters.join('\x1f') + '\x1f' : '';
     if (r.gen) li.dataset.gen = r.gen;
@@ -102,27 +97,7 @@ function card(id, title, sub, rows, { wide, before, unit = '', isFree = false, v
   const c = h('section', wide ? 'card wide' : 'card', h('h3', '', title), sub ? h('small', '', sub) : null, before, list);
   c.id = id;
   if (voterAware) c.dataset.voterAware = '1';
-  const lis = [...list.children];
-  let expanded = false;
-  c.fold = open => {
-    expanded = open;
-    c.classList.toggle('expanded', open && !wide);
-    lis.forEach((li, i) => { li.hidden = !open && i >= show; });
-  };
-  if (lis.length > show) {
-    const more = h('button', 'more'); more.type = 'button';
-    c.label = () => {
-      more.textContent = expanded ? 'Свернуть' : `Показать все ${lis.length}`;
-      more.hidden = !!(q.value.trim() || activeVoter);
-    };
-    more.onclick = () => {
-      c.fold(!expanded);
-      c.label();
-      if (expanded) requestAnimationFrame(() => c.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' }));
-    };
-    c.append(more); c.more = more;
-  }
-  c.fold(false); c.label?.();
+  if (rows.some(r => r.gen)) c.dataset.gens = '1';
   return c;
 }
 
@@ -251,40 +226,17 @@ function applyFilters() {
   let visibleGroups = 0;
   app.querySelectorAll('.card').forEach(c => {
     if (v && !c.dataset.voterAware) { c.hidden = true; return; }
-    const lis = [...c.querySelectorAll('li')];
-    if (!filtering) {
-      c.hidden = false;
-      if (c.id === 'artists' && activeGen !== '0') {
-        c.fold(true);
-        let idx = 0;
-        lis.forEach(li => {
-          li.hidden = li.dataset.gen !== activeGen;
-          const num = !li.hidden && li.querySelector('.n');
-          if (num) num.textContent = ++idx;
-        });
-      } else {
-        c.fold(false);
-        lis.forEach((li, idx) => { const num = li.querySelector('.n'); if (num) num.textContent = idx + 1; });
-      }
-      c.label?.();
-      return;
-    }
-    let any = false, idx = 0;
-    lis.forEach(li => {
-      const hitText = !s || li.dataset.text.includes(s);
-      const hitVoter = !v || li.dataset.voters.includes('\x1f' + v + '\x1f');
-      const hitGen = c.id !== 'artists' || activeGen === '0' || li.dataset.gen === activeGen;
-      const hit = hitText && hitVoter && hitGen;
+    const genOn = activeGen !== '0' && c.dataset.gens; // the generation filter skips cards whose rows have no generation
+    let idx = 0;
+    c.querySelectorAll('.rows > li').forEach(li => {
+      const hit = (!s || li.dataset.text.includes(s)) && (!v || li.dataset.voters.includes('\x1f' + v + '\x1f')) && (!genOn || li.dataset.gen === activeGen);
       li.hidden = !hit;
-      if (hit) {
-        const num = li.querySelector('.n');
-        if (num) num.textContent = ++idx;
-        any = true;
-      }
+      if (!hit) return;
+      idx++;
+      const num = li.querySelector('.n');
+      if (num) num.textContent = idx;
     });
-    c.classList.toggle('expanded', false);
-    c.label?.();
-    c.hidden = !any;
+    c.hidden = !idx;
   });
 
   sections.forEach((g, idx) => {
@@ -316,6 +268,33 @@ function setVoter(nick) {
   if (activeVoter && app.getBoundingClientRect().top < 76) window.scrollTo({ top: 0, behavior: scrollBehavior() });
 }
 
+// Buttons that keep only the rows of one generation in every card that knows generations
+function genFilter(w) {
+  const gens = [...new Set(w.artists.map(a => a.gen).filter(Boolean))].sort((a, b) => b - a);
+  const box = h('div', 'filters', h('span', '', 'Поколение'), ...[0, ...gens].map(g => { const b = h('button', '', g ? GENS(g) : 'Все'); b.type = 'button'; b.dataset.g = g; b.setAttribute('aria-pressed', String(String(g) === activeGen)); return b; }));
+  box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Фильтр по поколению');
+  box.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    activeGen = b.dataset.g;
+    applyFilters();
+  };
+  return box;
+}
+
+// How often a participant's answers landed in a nomination's top 3, from the most mainstream to the most niche
+function taste(w) {
+  const by = new Map();
+  for (const n of w.nominations) if (n.kind !== 'free') n.top.forEach((t, i) => t.voters.forEach(([nick]) => {
+    const p = by.get(nick) || by.set(nick, { all: 0, top: 0, win: 0 }).get(nick);
+    p.all++; if (i < 3) p.top++; if (i === 0) p.win++; // shortcut: ties for 3rd place count by list order
+  }));
+  const rows = [...by].map(([nick, p]) => { const own = w.people[nick]?.own.length || 0, all = w.people[nick]?.answers || p.all;
+    return { nick, name: nick, v: Math.round(p.top / p.all * 100), sub: `${p.win} ${plural(p.win, 'победа', 'победы', 'побед')} · ${Math.round(own / all * 100)}% уникальных`,
+      small: `${p.top} из ${p.all}`, voters: [nick] }; }).sort((a, b) => b.v - a.v || a.nick.localeCompare(b.nick, 'ru'));
+  return card('taste', 'Мейнстрим или андеграунд', 'Доля ответов, попавших в топ-3 номинации. Победы: ответ занял первое место. Уникальные: больше никто так не ответил.', rows, { unit: '%', voterAware: true });
+}
+
 function render(w) {
   app.replaceChildren();
   nav.replaceChildren();
@@ -328,7 +307,8 @@ function render(w) {
     h('details', 'about', h('summary', '', `${w.forms} ${plural(w.forms, 'анкета', 'анкеты', 'анкет')} · как считали`),
       h('p', '', 'Баллы: в рейтинге первое место даёт 100, последнее около 50 (в топ-5 это 100, 90, 80, 70, 60), ответ в номинации без мест тоже 100. Так одно первое место проигрывает двум последним, а при равных баллах решает число голосов. ' +
         'Артисты, айдолки, поколения и агентства складывают баллы всех упоминаний, кроме Потери, Позора и Флопа года. ' +
-        'Клик по любому нику отфильтрует ответы этого участника. Поколение считаем по году дебюта: 4th gen с 2018, 5th gen с 2023.'))));
+        'Клик по любому нику отфильтрует ответы этого участника. Поколение считаем по году дебюта: 4th gen с 2018, 5th gen с 2023.')),
+    genFilter(w)));
 
   const resetBtn = h('button', '', 'Сбросить');
   resetBtn.type = 'button';
@@ -368,17 +348,9 @@ function render(w) {
     rawGroups.push({ id, title, subtitle, cards, isOv });
   };
 
-  const gens = [...new Set(w.artists.map(a => a.gen).filter(Boolean))].sort((a, b) => b - a);
-  const filters = h('div', 'filters', ...[0, ...gens].map(g => { const b = h('button', '', g ? GENS(g) : 'Все'); b.type = 'button'; b.dataset.g = g; b.setAttribute('aria-pressed', !g); return b; }));
   const arts = card('artists', 'Группы и артисты', 'Баллы за все упоминания в номинациях про артистов. Айдолка засчитывается своей группе.',
     w.artists.map(a => ({ name: a.name, sub: a.agency || '', img: a.img, gen: a.gen, v: a.points, small: `${a.people} чел. · ${a.votes} упом.`, chips: a.cats, voters: a.voters })),
-    { wide: true, unit: ' б.', before: filters, voterAware: true });
-  filters.onclick = e => {
-    const b = e.target.closest('button'); if (!b) return;
-    filters.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    activeGen = b.dataset.g;
-    applyFilters();
-  };
+    { wide: true, unit: ' б.', voterAware: true });
 
   const g = Object.fromEntries(w.generations.map(x => [x.gen, x])), g5 = g[5] || { points: 0, artists: 0 }, g4 = g[4] || { points: 0, artists: 0 };
   const vs = (x, label, win) => h('div', win ? 'win' : '', h('span', '', label), h('b', '', `${x.points} б.`), h('span', '', `${x.artists} ${plural(x.artists, 'группа', 'группы', 'групп')} · ${x.artists ? Math.round(x.points / x.artists) : 0} на группу`));
@@ -393,8 +365,9 @@ function render(w) {
     card('gens', 'Поколения', 'Баллы всех групп поколения, вместе и в среднем на группу.', w.generations.map(x => ({ name: GENS(x.gen), v: x.points, small: `${x.artists} гр. · ${Math.round(x.points / x.artists)} на группу`, chips: x.list })),
       { unit: ' б.', before: h('div', 'vs', vs(g5, '5th gen', g5.points >= g4.points), vs(g4, '4th gen', g4.points > g5.points)) }),
     card('agencies', 'Агентства', 'Баллы за группы и артистов по их агентствам.', w.agencies.map(x => ({ name: x.name, img: x.img, v: x.points, small: `${x.artists} гр.`, chips: x.list })), { unit: ' б.' }),
-    card('matches', 'Мэтчи', 'Оценка показывает долю общего среди всех артистов и ответов двоих. В пару попадают от 3 общих артистов.',
-      w.matches.map(m => ({ name: m.pair.join(' ⇄ '), v: m.score, small: `${m.shared} ${plural(m.shared, 'общий артист', 'общих артиста', 'общих артистов')} · ${m.same} ${plural(m.same, 'одинаковый ответ', 'одинаковых ответа', 'одинаковых ответов')}`, chips: m.names.map(n => [n, '']), voters: m.pair, text: m.pair.join(' ') })),
+    taste(w),
+    card('matches', 'Мэтчи', 'Оценка показывает долю общего среди всех артистов и ответов двоих. Под парой: сколько у них общих артистов и одинаковых ответов. В пару попадают от 3 общих артистов.',
+      w.matches.map(m => ({ name: m.pair.join(' ⇄ '), v: m.score, sub: `${m.shared} ${plural(m.shared, 'общий', 'общих', 'общих')} · ${m.same} ${plural(m.same, 'одинаковый', 'одинаковых', 'одинаковых')}`, chips: m.names.map(n => [n, '']), voters: m.pair, text: m.pair.join(' ') })),
       { unit: '%', voterAware: true }),
   ]);
 
