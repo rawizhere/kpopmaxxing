@@ -65,6 +65,7 @@ class Wrapped(unittest.TestCase):
         self.assertEqual([(i['name'], i['group'], i['votes']) for i in self.w['idols']], [('Karina', 'aespa', 2)])
         self.assertEqual(self.nom['agency-worst']['top'][0]['name'], 'HYBE Corporation')  # typed 'hybe' finds the kpop.db name
         self.assertEqual(self.w['people']['@a']['noms'], 4)
+        self.assertEqual(self.w['people']['@a']['fav'], ['aespa', 3])  # albums, idol Karina and choreo, IVE has one
         self.assertEqual(self.w['people']['@b']['own'], [['choreo', 'aespa · Supernova'], ['agency-worst', 'HYBE Corporation'], ['flop', 'IVE']])
         known = {a['name'] for a in catalog.agencies()}
         self.assertLessEqual(set(catalog.HOLDING) | set(catalog.HOLDING.values()), known)  # a typo would leave a label without its holding

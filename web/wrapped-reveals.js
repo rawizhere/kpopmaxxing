@@ -10,7 +10,7 @@
   const cover = t => pic(t.img, t.name); // pic() is in wrapped.js, data-src so loadSlide() fetches it with the slide
   const set = (n, vars) => { for (const [k, v] of Object.entries(vars)) n.style.setProperty(k, v); return n; };
   let kf = 0; const keys = frames => { const name = 'pk' + kf++; css(`@keyframes ${name} { ${frames} }`); return name; };
-  const intro = (cls, ms, ...kids) => set(el('div', 'pi ' + cls, ...kids), { '--out': ms - 350 + 'ms' });
+  const intro = (cls, ms, ...kids) => set(el('div', 'pi ' + cls, ...kids), { '--out': ms + 150 + 'ms' }); // fades while the content rises (its first blocks wait 240 ms), so there is no empty frame between
   const full = (cls, ms, kicker, ...kids) => intro('full ' + cls, ms, el('p', 'kicker', kicker), ...kids); // covers the whole slide, heading included
   const cap = (text, at, stay, len) => set(el('p', 'pcap' + (stay ? ' stay' : ''), text), { '--at': at + 'ms', ...(len && { '--len': len + 'ms' }) });
   // A number that counts in CSS: an animated integer --n shown by a counter
@@ -23,7 +23,6 @@
   .pi.full > .kicker { position: absolute; top: 96px; left: 22px; margin: 0; }
   .slide.on .pi { animation: pi-out .35s ease var(--out) forwards; }
   @keyframes pi-out { to { opacity: 0; visibility: hidden; } }
-  .story.paused .pi, .story.paused .pi *, .story.paused .pm, .story.paused .pm *, .story.paused .race * { animation-play-state: paused !important; }
   .pi img, .pi .ph, .pm img, .pm .ph { width: 100%; height: 100%; object-fit: cover; display: block; }
   .pcap { position: absolute; left: 0; right: 0; top: 0; margin: 0; font: 800 15px Unbounded, sans-serif; opacity: 0; }
   .full .pcap { top: 116px; left: 22px; right: 22px; }
@@ -145,7 +144,8 @@
   .pn .sq { position: relative; width: min(100cqw, 100cqh - 150px); aspect-ratio: 1; align-self: center; }
   .pn .leg { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 4px; font: 700 13px Manrope, sans-serif; }
   .pn .leg li { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: center; } .pn .leg i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
-  .pn .leg span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pn .leg b { font: 900 13px Unbounded, sans-serif; color: var(--c); }
+  .pn .leg span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pn .leg b { font: 900 13px Unbounded, sans-serif; color: var(--c); } .pn .leg small { font: 700 11px Manrope, sans-serif; color: var(--fg); opacity: .7; }
+  .pn .pcap { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } /* a long nick wraps, and the caption would cover the circle */
   .slide.on .pn .leg li { animation: pi-in .4s ease var(--at) both; }
   .pn svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .pn path { fill: none; stroke: currentColor; stroke-dasharray: 1; stroke-dashoffset: 1; } /* no non-scaling-stroke: it breaks pathLength dashes in Chrome */
@@ -154,7 +154,7 @@
   @keyframes pi-fade { to { opacity: .4; } }
   .pn path.hot { stroke: var(--c); stroke-width: 1.4; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(0,0,0,.35)); }
   @keyframes pi-draw { to { stroke-dashoffset: 0; } }
-  .pn .who { position: absolute; translate: -50% -50%; max-width: 25cqw; padding: 4px 8px; border-radius: 99px; background: var(--bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 30%, transparent); font: 700 11px Manrope, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pn .who { position: absolute; translate: -50% -50%; padding: 4px 8px; border-radius: 99px; background: var(--bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 30%, transparent); font: 700 11px Manrope, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .slide.on .pn .who { animation: pi-pop .4s ease var(--in) both; }
   .slide.on .pn .who.hot { animation: pi-pop .4s ease var(--in) both, pi-hot .45s ease var(--at) forwards; }
   @keyframes pi-hot { 50% { scale: 1.18; } to { background: var(--c); color: #1A0B2E; box-shadow: 0 2px 10px rgba(0,0,0,.3); } }
@@ -165,7 +165,7 @@
   .ps .ring { position: relative; }
   .reel { position: absolute; inset: 6px; border-radius: 50%; overflow: hidden; z-index: 1; }
   .reel > div { display: flex; flex-direction: column; }
-  .reel .f { aspect-ratio: 1; } .reel .f > * { width: 100%; height: 100%; object-fit: cover; display: block; } .reel .ph span { display: none; }
+  .reel .f { aspect-ratio: 1; } .reel .f.two { display: flex; } .reel .f.two > * { width: 50%; } .reel .f > * { width: 100%; height: 100%; object-fit: cover; display: block; } .reel .ph span { display: none; }
   .slide.on .reel > div { animation: pi-reel var(--len) cubic-bezier(.25,.8,.3,1.04) var(--at) both; }
   @keyframes pi-reel { from { translate: 0 0; } to { translate: 0 calc(-100% * (var(--k) - 1) / var(--k)); } }
   .slide.on .ps .ring { animation-delay: var(--stop); }
@@ -223,7 +223,7 @@
 
   // --- the other slides, changed after build() ---
   const find = (slides, text) => slides.find(s => s[0]?.textContent === text || s[1]?.textContent === text);
-  const after = (slides, { w, nom, clear, gen }) => {
+  const after = (slides, { w, nom, clear, gen, wins }) => {
     const put = (s, overlay, ms) => { if (!s) return; s.splice(2, 0, overlay); s.intro = ms; };
 
     // Artist of the year: a bar race through the nominations, from the smallest to the biggest. Each nomination adds its share of the artist's points.
@@ -241,7 +241,7 @@
       const ST = 900, MOVE = .6, T0 = 300, total = T0 + steps.length * ST + 300;
       const place = k => { const o = pool.map((_, i) => i).sort((a, b) => cum[b][k] - cum[a][k] || a - b); return i => Math.min(o.indexOf(i), VIS); }; // everyone past the 8th waits in the 9th slot, under the edge
       const rows = pool.map((a, i) => {
-        const fr = [`0% { translate: 0 calc(${Math.min(i, VIS)} * 100cqh / ${VIS}); }`], fb = ['0% { scale: 0 1; }'], fn = ['0% { --n: 0; }'];
+        const fr = [`0% { translate: 0 calc(${place(0)(i)} * 100cqh / ${VIS}); }`], fb = ['0% { scale: 0 1; }'], fn = ['0% { --n: 0; }'];
         steps.forEach((_, k) => { const moved = pctAt(T0 + (k + MOVE) * ST, total), held = pctAt(T0 + (k + 1) * ST, total), max = Math.max(...pool.map((_, x) => cum[x][k])) || 1;
           const y = `translate: 0 calc(${place(k)(i)} * 100cqh / ${VIS});`, b = `scale: ${(cum[i][k] / max).toFixed(3)} 1;`, n = `--n: ${Math.round(cum[i][k])};`;
           fr.push(`${moved}, ${held} { ${y} }`); fb.push(`${moved}, ${held} { ${b} }`); fn.push(`${moved}, ${held} { ${n} }`); }); // move, then hold still until the next step
@@ -282,13 +282,14 @@
       const ST = 280, t0 = 600, end = t0 + seq.length * ST, total = end + 700, ms = total + 1300, p = pct(g[5].points, g[5].points + g[4].points);
       let a = 0, b = 0; const fa = ['0% { --n: 0; }'], fb = ['0% { --n: 0; }'], fq = ['0% { --q: 50; }', `${pctAt(t0, total)} { --q: 50; }`], ticks = [];
       seq.forEach((n, k) => { const five = gen(n.top[0]) === 5; five ? a++ : b++; const at = t0 + (k + 1) * ST, pc = pctAt(at, total);
-        fa.push(`${pc} { --n: ${a}; }`); fb.push(`${pc} { --n: ${b}; }`); fq.push(`${pc} { --q: ${(50 + (a - b) / (a + b) * 35).toFixed(1)}; animation-timing-function: cubic-bezier(.3,1.6,.5,1); }`);
-        ticks.push(cap(`${one(n.title)} → ${n.top[0].name}, ${five ? '5th' : '4th'}`, at - ST + 60, false, ST)); });
+        fa.push(`${pc} { --n: ${a}; }`); fb.push(`${pc} { --n: ${b}; }`); fq.push(`${pc} { --q: ${(50 + (a - b) / (a + b) * 35).toFixed(1)}; animation-timing-function: cubic-bezier(.3,1.6,.5,1); }`); });
+      ticks.push(cap(`победы в ${seq.length} ${plural(seq.length, 'номинации', 'номинациях', 'номинациях')}`, t0, false, end - t0 + 300)); // one caption: a name per 280 ms cannot be read
       fq.push(`${pctAt(end, total)} { --q: ${(50 + (a - b) / (a + b) * 35).toFixed(1)}; }`, `100% { --q: ${p}; }`);
       fa.push(`100% { --n: ${a}; }`); fb.push(`100% { --n: ${b}; }`);
       const sc = (fr) => cnt(fr.join(' '), 0, total, 'steps(1, end)'); // whole jumps, no counting between
       put(sG, full('pg', ms, 'Битва поколений', el('div', 'sides', el('span', '', '5th gen'), el('span', '', '4th gen')),
         el('div', 'score', sc(fa), el('span', '', ':'), sc(fb)), set(el('div', 'rope', el('i'), el('i')), { '--anim': keys(fq.join(' ')), '--len': total + 'ms' }), el('div', 'tick', ...ticks, cap(`а по баллам ${p}% на ${100 - p}%`, end + 100, true))), ms);
+      const k = sG.findIndex(x => x?.classList?.contains('score-line')); if (k >= 0) sG.splice(k, 1); // the intro has shown the score
     }
 
     // Matches
@@ -313,21 +314,25 @@
       const col = {}, at = {}; couples.forEach((m, k) => m.pair.forEach(p => { col[p] = COL[k]; at[p] = HOT + k * STEP; }));
       couples.forEach((m, k) => { const [a, b] = m.pair.map(p => pos[ix[p]]);
         s.append(set(svg('path', { class: 'hot', d: bend(a, b).d, pathLength: 1 }), { '--at': HOT + k * STEP + 'ms', '--c': COL[k] })); });
-      const whos = nicks.map((n, k) => set(el('span', col[n] ? 'who hot' : 'who', n), { left: pos[k][0] + '%', top: pos[k][1] + '%', '--in': 200 + k * 40 + 'ms', '--at': at[n] + 'ms', '--c': col[n] || '' }));
-      const scs = couples.map((m, k) => { const [a, b] = m.pair.map(p => pos[ix[p]]); const [x, y] = bend(a, b).mid; return set(el('span', 'sc', m.score + '%'), { left: x + '%', top: y + '%', '--at': HOT + k * STEP + 350 + 'ms', '--c': COL[k] }); });
-      const caps = couples.map((m, k) => cap(`${k + 1}. ${m.pair[0]} ♥ ${m.pair[1]} · ${m.shared} общих артистов`, HOT + k * STEP, false, STEP));
-      const legend = el('ol', 'leg', ...couples.map((m, k) => set(el('li', '', el('i'), el('span', '', `${m.pair[0]} ♥ ${m.pair[1]}`), el('b', '', m.score + '%')), { '--c': COL[k], '--at': HOT + k * STEP + 350 + 'ms' })));
+      // A nick is as wide as the gap to its neighbours on the same height, so two chips never cover each other
+      const room = k => Math.min(30, ...[-1, 1].map(d => pos[(k + d + N) % N]).filter(q => Math.abs(q[1] - pos[k][1]) < 6).map(q => Math.abs(q[0] - pos[k][0]) - 1));
+      const whos = nicks.map((n, k) => set(el('span', col[n] ? 'who hot' : 'who', n), { left: pos[k][0] + '%', top: pos[k][1] + '%', 'max-width': room(k) + '%', '--in': 200 + k * 40 + 'ms', '--at': at[n] + 'ms', '--c': col[n] || '' }));
+      const scs = couples.map((m, k) => { const [a, b] = m.pair.map(p => pos[ix[p]]); const [x, y] = bend(a, b).mid; return set(el('span', 'sc', String(m.shared)), { left: x + '%', top: y + '%', '--at': HOT + k * STEP + 350 + 'ms', '--c': COL[k] }); });
+      const shared = m => `${m.shared} ${plural(m.shared, 'общий артист', 'общих артиста', 'общих артистов')}`;
+      const caps = couples.map((m, k) => cap(`${k + 1}. ${m.pair[0]} ♥ ${m.pair[1]} · ${shared(m)}`, HOT + k * STEP, false, STEP));
+      const legend = el('ol', 'leg', ...couples.map((m, k) => set(el('li', '', el('i'), el('span', '', `${m.pair[0]} ♥ ${m.pair[1]}`), el('b', '', shared(m).replace(/ артист\S*/, ''), el('small', '', ` · ${m.score}%`))), { '--c': COL[k], '--at': HOT + k * STEP + 350 + 'ms' })));
       const box = el('div', 'pi full pn stay', el('p', 'kicker', 'Мэтчи года'), cap(`${links.length} связей, чем ярче нить, тем ближе вкусы`, 200, false, HOT - 200), el('div', 'sq', s, ...whos, ...scs), legend, ...caps, cap('Топ парочки', ms - 300, true));
-      sM.splice(2, Infinity, box); sM.extra = Math.max(0, ms - 6500); // the animation is the whole slide and its last frame stays
+      sM.splice(2, Infinity, box); sM.extra = Math.max(0, ms - 3000); // the animation is the whole slide and its last frame stays
     }
 
     // Rings: a slot reel spins in each ring and stops on the winner, ring by ring
+    const pair = l => l.length > 1 ? el('div', 'f two', ...l.map(t => pic(t.img, t.name))) : el('div', 'f', pic(l[0].img, l[0].name));
     for (const s of slides.filter(s => s.some(k => k?.classList?.contains('rings')))) {
       const box = s.find(k => k?.classList?.contains('rings')); box.classList.add('ps'); let last = 0;
       [...box.children].forEach((d, j) => { const n = Object.values(nom).find(n => one(n.title) === d.querySelector('small')?.textContent); if (!n) return;
-        let pool = mixBy(n.top.slice(1), t => t.name).slice(0, 6); if (!pool.length) pool = [n.top[0]];
-        const faces = [...pool, ...pool, ...pool].slice(0, 10).concat(n.top[0]), at = 300 + j * 280, len = 1500 + j * 260; last = Math.max(last, at + len);
-        d.querySelector('.ring').append(el('div', 'reel', set(el('div', '', ...faces.map(t => el('div', 'f', pic(t.img, t.name)))), { '--k': faces.length, '--at': at + 'ms', '--len': len + 'ms' })));
+        const l = wins(n) || [n.top[0]]; let pool = mixBy(n.top.slice(l.length), t => t.name).slice(0, 6); if (!pool.length) pool = l;
+        const faces = [...pool, ...pool, ...pool].slice(0, 10).map(t => pair([t])).concat(pair(l)), at = 300 + j * 280, len = 1500 + j * 260; last = Math.max(last, at + len);
+        d.querySelector('.ring').append(el('div', 'reel', set(el('div', '', ...faces), { '--k': faces.length, '--at': at + 'ms', '--len': len + 'ms' })));
         set(d, { '--stop': at + len + 'ms' }); });
       s.extra = last;
     }
@@ -338,7 +343,7 @@
       const t1 = Object.entries(w.people).filter(([, x]) => x.answers >= 10).map(([nick, x]) => ({ nick, all: x.answers, own: x.own.length, p: pct(x.own.length, x.answers) })).sort((a, b) => b.p - a.p)[0];
       const own = new Set(mixBy([...Array(t1.all).keys()], k => 'o' + k).slice(0, t1.own)), order = mixBy([...Array(t1.all).keys()], k => 'd' + k), END = 2900, ms = END + 2200;
       const dots = [...Array(t1.all).keys()].map(k => set(el('i', own.has(k) ? 'own' : ''), { '--in': 200 + k * 12 + 'ms', '--at': (own.has(k) ? END : 1100 + order.indexOf(k) / t1.all * 1600) + 'ms' }));
-      put(sO, full('po', ms, 'Свой вкус', cap(`все ${t1.all} ответов ${t1.nick}`, 200, false, END - 300), el('div', 'dots', ...dots),
+      put(sO, full('po', ms, 'Свой вкус', cap(`${plural(t1.all, 'весь', 'все', 'все')} ${t1.all} ${plural(t1.all, 'ответ', 'ответа', 'ответов')} ${t1.nick}`, 200, false, END - 300), el('div', 'dots', ...dots),
         el('div', 'ucount', cnt(`from { --n: 0; } to { --n: ${t1.p}; }`, END, 900, 'cubic-bezier(.2,.7,.2,1)'), `${t1.own} своих, у других таких нет`)), ms);
     }
 

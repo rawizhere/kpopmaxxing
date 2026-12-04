@@ -1,7 +1,7 @@
 // Slide colours as [background, text]. Each slide has its own loud background.
 const PALETTE = [['linear-gradient(160deg, #FF5CA8, #8B2FC9)', '#fff'], ['#C6F432', '#101010'], ['linear-gradient(160deg, #2E5BFF, #0B1A5C)', '#fff'], ['#FF7A1A', '#160800'],
   ['linear-gradient(160deg, #1A0B2E, #000)', '#fff'], ['#FFD84D', '#1A1200'], ['linear-gradient(160deg, #00C2A8, #064E46)', '#fff'], ['#F4EFFA', '#14061F']];
-const DUR = 10500; // ms per slide
+const READ = 7000, DENSE = 10500; // ms a slide stays after its animations, a slide with much text gets longer
 const ADMIN = location.pathname.match(/^\/admin\/([^/]+)\/wrapped/)?.[1]; // In the admin preview the numbers are live, even before the deadline.
 const app = document.getElementById('app');
 const h = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids.filter(k => k != null && k !== false)); return n; };
@@ -81,7 +81,7 @@ function build(w) {
       const wide = w.artists.toSorted((a, b) => b.people - a.people).slice(0, 6);
       add(...head('Объединяет всех', `${a1.people} из ${w.forms} назвали ${a1.name}`),
         rise(h('div', 'unite', ring(pct(a1.people, w.forms), pic(a1.img, a1.name)), h('div', '', h('b', 'huge frac', pct(a1.people, w.forms) + '%'), h('span', '', `анкет, ${votes(a1.votes)} в ${a1.cats.length} ${plural(a1.cats.length, 'номинации', 'номинациях', 'номинациях')}`))), 2),
-        h('p', 'sub', 'Сколько анкет назвали артиста хотя бы раз'),
+        rise(h('p', 'sub', 'Сколько анкет назвали артиста хотя бы раз'), 2),
         rows(wide.slice(1), a => h('li', 'row', th(a.img, '', 'th r'), h('div', 'nm', h('strong', '', a.name), meter(a.people, w.forms)), h('b', 'n', `${a.people}/${w.forms}`))));
     }
   }
@@ -101,6 +101,7 @@ function build(w) {
         return h('div', '', h('div', 'duo', ...l.slice(0, 2).map(t => th(t.img, '', 'face-s'))),
           h('div', 'nm', h('span', '', one(n.title)), h('strong', '', l.map(bare).join(' · ')), h('em', '', votes(l[0].votes)))); })), 2), // one rise for the board: a per-cell transform would inflate the height fit0 measures
       most >= 2 && rise(h('div', 'worst', th(queens[0].t.img, '', 'th r'), h('div', '', h('small', 'kicker', 'Больше всех званий'), h('b', '', queens.map(x => bare(x.t)).join(' · ')), `${most} из ${board.length}`)), 8));
+    slides.at(-1).read = DENSE;
   }
   const bias = nom.biases, mak = nom.maknae;
   if (bias?.top.length >= 3)
@@ -108,33 +109,37 @@ function build(w) {
         const d = h('div', '', th(t.img, '', 'face'), h('b', '', bare(t)), h('span', '', [t.group, `${t.points}\u00a0б.`].filter(Boolean).join(' · ')));
         d.style.setProperty('--s', .6 + .4 * t.points / bias.top[0].points); return d; })), 2), // the more points, the bigger the face
       won2(mak) && rise(h('div', 'worst', h('div', 'duo', ...won2(mak).map(t => th(t.img, '', 'face-s'))), h('div', '', h('small', 'kicker', 'Макнэ года'), h('b', '', won2(mak).map(bare).join(' · ')), votes(mak.top[0].votes))), 3));
+  const wins = n => n?.top[0]?.votes >= 2 && won2(n); // a clear winner or a tie of two, with two votes or more
+  const faces2 = l => l.length > 1 ? h('div', 'two', ...l.map(t => pic(t.img, t.name))) : pic(l[0].img, l[0].name); // a tie shows both faces, half and half
   const rings = (kicker, title, list) => { for (let i = 0; i < list.length; i += 6)
-    add(...head(kicker, title), h('div', list.length - i > 4 ? 'rings many' : 'rings', ...list.slice(i, i + 6).map((n, j) => rise(h('div', '', ring(pct(n.top[0].votes, n.respondents), pic(n.top[0].img, n.top[0].name)),
-      h('small', '', one(n.title)), h('b', '', label(n.top[0])), h('em', '', `${n.top[0].votes} из ${n.respondents}`)), 2 + j)))); };
-  const artWins = ['group', 'solo', 'debut', 'rookie', 'nugu', 'choreo'].map(id => nom[id]).filter(clear), shameWins = ['shame', 'no-shame', 'hate-love'].map(id => nom[id]).filter(clear);
+    add(...head(kicker, title), h('div', list.length - i > 4 ? 'rings many' : 'rings', ...list.slice(i, i + 6).map((n, j) => { const l = wins(n);
+      return rise(h('div', '', ring(pct(l[0].votes, n.respondents), faces2(l)), h('small', '', one(n.title)), h('b', '', l.map(label).join(' · ')), h('em', '', `${l.length > 1 ? 'по ' : ''}${l[0].votes} из ${n.respondents}`)), 2 + j); }))); };
+  const artWins = ['group', 'solo', 'debut', 'rookie', 'nugu', 'choreo'].map(id => nom[id]).filter(wins), shameWins = ['shame', 'no-shame', 'hate-love'].map(id => nom[id]).filter(wins);
   if (artWins.length + shameWins.length <= 6) rings('Номинации', 'Лидеры номинаций', [...artWins, ...shameWins]); // two half-empty slides make one full
   else { rings('Артисты', 'Артисты года', artWins); rings('Признания', 'Без осуждения', shameWins); }
 
-  // 4. Industry. Agencies rank by the points of their artists, plus the agency the chat likes least.
+  // What went wrong this year: the leaders of loss, shame and flop with the reasons people wrote under them
+  const cut = (x, n = 80) => x.length > n ? x.slice(0, n - 1).trimEnd() + '…' : x;
+  const sad = ['loss', 'shame-year', 'flop'].map(id => nom[id]).filter(n => n?.top.length);
+  if (sad.length >= 2)
+    add(...head('Было и такое', 'Потери и позор'), h('div', 'notes', ...sad.map((n, j) => { const l = lead(n).slice(0, 2), said = l.flatMap(t => t.notes || []).toSorted((a, b) => b[1].length - a[1].length).slice(0, 2);
+      return rise(h('div', 'note', h('small', 'kicker', one(n.title)), h('b', '', l.map(bare).join(' · '), h('em', '', votes(l[0].votes))),
+        ...said.map(([nick, x]) => h('p', 'said', h('q', '', cut(x)), h('span', '', ' — ' + cut(nick, 24))))), 2 + j); })));
+  if (sad.length >= 2) slides.at(-1).read = DENSE;
+
+  // 4. Industry. Agencies rank by the points of their artists. Next to them, the votes for the agency itself in "best" and "worst", and the agency the chat likes least.
+  const rep = {}; // a holding (HYBE) gets its labels' artists too
+  for (const [id, side] of [['agency-best', 'up'], ['agency-worst', 'down']]) for (const t of nom[id]?.top || []) (rep[t.name] ||= { up: 0, down: 0, love: 0 })[side] += t.votes;
+  for (const a of w.agencies) for (const k of [a.name, a.holding]) if (rep[k]) rep[k].love += a.points;
   if (w.agencies.length) {
-    const worst = nom['agency-worst'];
+    const worst = nom['agency-worst'], bad = worst?.top[0]?.votes >= 2 && won2(worst), love = bad?.length === 1 && rep[bad[0].name]?.love;
+    const thumbs = x => x && [x.up && `👍 ${x.up}`, x.down && `👎 ${x.down}`].filter(Boolean).join(' ');
     add(...head('Агентства', 'Чьих артистов любим'),
       rows(w.agencies.slice(0, 5), a => h('li', 'row ag', a.img ? logo(a.img) : h('span', 'logo', mono(a.name)), h('div', 'nm', h('strong', '', `${short(a.name)} · ${a.points}\u00a0б.`),
-        h('p', 'chips', ...a.list.slice(0, 3).map(([n, v]) => h('span', '', `${n} ${v}`))))), 2),
-      clear(worst) && rise(h('div', 'worst', worst.top[0].img ? logo(worst.top[0].img) : h('span', 'logo', '?'), h('div', '', h('small', 'kicker', 'Худшее агентство'), h('b', '', short(worst.top[0].name)), `${worst.top[0].votes} из ${worst.respondents}`)), 3));
-  }
-  // The agency's name in "best" and "worst" next to the votes for its artists. A holding (HYBE) gets its labels' artists too.
-  const rep = {};
-  for (const [id, side] of [['agency-best', 'up'], ['agency-worst', 'down']]) for (const t of nom[id]?.top || []) {
-    const x = rep[t.name] ||= { name: t.name, img: t.img, up: 0, down: 0, love: 0, list: [] }; x[side] += t.votes; }
-  for (const a of w.agencies) for (const k of [a.name, a.holding]) if (rep[k]) { rep[k].love += a.points; rep[k].list.push(...a.list.map(([n]) => n)); }
-  const reps = Object.values(rep).sort((a, b) => b.love - a.love);
-  if (reps.length >= 2) {
-    const odd = reps.filter(x => x.down > x.up && x.love)[0];
-    add(...head('Агентства', 'Лейбл против артистов'),
-      rows(reps.slice(0, 5), x => h('li', 'row ag', x.img ? logo(x.img) : h('span', 'logo', mono(x.name)), h('div', 'nm', h('strong', '', `${short(x.name)} · 👍 ${x.up} · 👎 ${x.down}`),
-        h('span', '', x.love ? `за артистов ${x.love}\u00a0б.: ${[...new Set(x.list)].slice(0, 3).join(', ')}` : 'за артистов 0'), meter(x.love, Math.max(1, reps[0].love)))), 2),
-      odd && rise(h('div', 'worst', odd.img ? logo(odd.img) : h('span', 'logo', '?'), h('div', '', h('small', 'kicker', 'Ругаем, но слушаем'), h('b', '', short(odd.name)), `${odd.love}\u00a0б. за его артистов`)), 3));
+        h('p', 'chips', thumbs(rep[a.name]) && h('span', '', thumbs(rep[a.name])), ...a.list.slice(0, 3).map(([n, v]) => h('span', '', `${n} ${v}`))))), 2),
+      bad && rise(h('div', 'worst', bad[0].img ? logo(bad[0].img) : h('span', 'logo', '?'), h('div', '', h('small', 'kicker', 'Худшее агентство'), h('b', '', bad.map(t => short(t.name)).join(' · ')),
+        `${bad.length > 1 ? 'по ' : ''}${bad[0].votes} из ${worst.respondents}`, love ? `, а за его артистов ${love}\u00a0б.` : '')), 3));
+    slides.at(-1).read = DENSE;
   }
 
   // 5. The finale with generations, how alike we are and the summary
@@ -151,31 +156,55 @@ function build(w) {
       won[5] + won[4] > 2 && rise(h('div', 'worst score-line', h('div', '', h('small', 'kicker', 'Счёт по номинациям'), h('b', '', `${won[5]} : ${won[4]}`), `победы 5th gen и 4th gen там, где победитель понятен`)), 4));
   }
 
-  const sure = noms.filter(n => n.kind === 'card' && n.respondents >= 3 && clear(n)).sort((a, b) => b.top[0].votes / b.respondents - a.top[0].votes / a.respondents).slice(0, 3);
-  const split = noms.filter(n => !n.ranked && n.respondents >= 5).sort((a, b) => b.top.length / b.respondents - a.top.length / a.respondents).slice(0, 3);
-  if (sure.length || split.length)
-    add(...head('Сообщество', 'Где мы согласны, а где нет'),
-      sure.length && rise(h('div', 'box', h('small', 'kicker', 'Больше всего согласия'), ...sure.map(n => h('div', 'row', th(n.top[0].img, ''), h('div', 'nm', h('strong', '', label(n.top[0])), h('span', '', one(n.title)), meter(n.top[0].votes, n.respondents)), h('b', 'n', pct(n.top[0].votes, n.respondents) + '%')))), 2),
-      split.length && rise(h('div', 'box', h('small', 'kicker', 'Тут у каждой своя'), ...split.map(n => h('div', 'row', h('b', 'n big-n', String(n.top.length)), h('div', 'nm', h('strong', '', one(n.title)), h('span', '', `разных ответов на ${n.respondents} ${plural(n.respondents, 'анкету', 'анкеты', 'анкет')}`))))), 3));
+  // Where most forms named the same answer, love apart from dislike. Ranked lists count too: one album in 7 of 11 top lists is agreement.
+  const BAD = ['agency-worst', 'flop', 'loss', 'shame-year'], share = n => n.top[0].votes / n.respondents;
+  const sure = noms.filter(n => n.respondents >= 3 && clear(n)).sort((a, b) => share(b) - share(a));
+  const love = sure.filter(n => !BAD.includes(n.id)).slice(0, 3), hate = sure.filter(n => BAD.includes(n.id)).slice(0, 3);
+  const agree = (kicker, list, d) => list.length && rise(h('div', 'box', h('small', 'kicker', kicker), ...list.map(n => h('div', 'row', th(n.top[0].img, ''),
+    h('div', 'nm', h('strong', '', label(n.top[0])), h('span', '', `${one(n.title)} · ${n.top[0].votes} из ${n.respondents}`), meter(n.top[0].votes, n.respondents)), h('b', 'n', pct(n.top[0].votes, n.respondents) + '%')))), d);
+  if (love.length + hate.length >= 2) {
+    add(...head('Сообщество', 'В чём мы согласны'), agree('Любим хором', love, 2), agree('Ругаем хором', hate, 3));
+    slides.at(-1).read = DENSE;
+  }
+
+  // Free answers in people's own words: outfits as pictures, the rest as quotes. A link says nothing on a slide.
+  const free = ['outfit', 'fandom', 'event'].map(id => w.nominations.find(n => n.id === id && n.kind === 'free')).filter(n => n?.top.length >= 3);
+  const said = n => n.top.filter(t => t.name !== 'фото' && !/^(https?:|www\.)|\.(com|ru|be|tv)\b/i.test(t.name));
+  if (free.length >= 2) {
+    add(...head('Ваши ответы', 'Своими словами'), h('div', 'free', ...free.map((n, j) => rise(h('div', '', h('small', 'kicker', one(n.title)),
+      n.id === 'outfit' ? h('div', 'snaps', ...n.top.slice(0, 8).map(t => th(t.img, t.name, 'th snap')))
+        : h('p', 'chips' + (n.id === 'event' ? ' says' : ''), ...said(n).map(t => h('span', '', n.id === 'event' ? `«${cut(t.name, 60)}»` : cut(t.name, 24))))), 2 + j))));
+    slides.at(-1).read = DENSE;
+  }
+
+  // Fans of the year: the share of one's answers about one artist
+  const fans = Object.entries(w.people).filter(([, x]) => x.answers >= 20 && x.fav).map(([nick, x]) => ({ nick, all: x.answers, a: x.fav[0], n: x.fav[1], p: pct(x.fav[1], x.answers) })).sort((a, b) => b.p - a.p);
+  if (fans.length >= 3) {
+    const f = fans[0];
+    add(...head('Фаги года', 'Все ответы про одних'), rise(h('div', 'unite', ring(f.p, pic(artImg[f.a], f.a)), h('div', '', h('small', 'kicker', 'Фаг года'), h('b', 'who', f.nick),
+        h('span', '', `${f.n} из ${f.all} ${plural(f.all, 'ответа', 'ответов', 'ответов')} про ${f.a}`), h('b', 'huge frac', f.p + '%'))), 2),
+      rows(fans.slice(1, 6), x => h('li', 'row', th(artImg[x.a], '', 'th r'), nm(x.nick, `${x.n} из ${x.all} про ${x.a}`), h('b', 'n', x.p + '%')), 3));
+  }
 
   // Own taste shows whose answers nobody else gave. With a few forms everyone is unique, so it waits for five.
   const tastes = Object.entries(w.people).filter(([, x]) => x.answers >= 10).map(([nick, x]) => ({ nick, all: x.answers, own: x.own, p: pct(x.own.length, x.answers) })).sort((a, b) => b.p - a.p);
   if (w.forms >= 5 && tastes.length >= 3) {
     const t1 = tastes[0], ex = t1.own.filter(([id], i, all) => all.findIndex(e => e[0] === id) === i).slice(0, 4); // one example per nomination
     add(...head('Свой вкус', 'Никто больше не назвал'), rise(h('b', 'huge frac', t1.p + '%'), 2), rise(h('p', 'sub', `ответов ${t1.nick} не совпали ни с кем`), 2),
-      rise(h('p', 'chips', ...ex.map(([, s]) => h('span', '', s))), 3),
-      rows(tastes.slice(1, 5), x => h('li', 'row own', h('b', 'n', x.p + '%'), nm(x.nick, `${x.own.length} ${plural(x.own.length, 'свой', 'своих', 'своих')} из ${x.all}`)), 4));
+      rise(h('p', 'chips ex', ...ex.map(([, s]) => h('span', '', s))), 3),
+      rows(tastes.slice(1, -1).slice(0, 4), x => h('li', 'row own', h('b', 'n', x.p + '%'), nm(x.nick, `${x.own.length} ${plural(x.own.length, 'свой', 'своих', 'своих')} из ${x.all}`)), 4),
+      rise(h('div', 'worst', h('b', 'n big-n', tastes.at(-1).p + '%'), h('div', '', h('small', 'kicker', 'Вкус как у всех'), h('b', '', tastes.at(-1).nick), `только ${tastes.at(-1).own.length} из ${tastes.at(-1).all} не совпали ни с кем`)), 5));
   }
 
   // Top couples are the closest pairs, each person in one pair only
   const used = new Set(), couples = [];
   for (const m of w.matches) if (!used.has(m.pair[0]) && !used.has(m.pair[1]) && couples.length < 5) { couples.push(m); used.add(m.pair[0]); used.add(m.pair[1]); }
   if (couples.length)
-    add(...head('Мэтчи года', 'Топ парочки'), rows(couples, (m, i) => h('li', 'couple', h('div', 'row', h('b', 'n', String(i + 1)), h('div', 'nm', h('strong', 'pair', h('i', '', m.pair[0]), '♥', h('i', '', m.pair[1])), h('span', '', `${m.shared} ${plural(m.shared, 'общий артист', 'общих артиста', 'общих артистов')}\n${m.same} ${plural(m.same, 'одинаковый ответ', 'одинаковых ответа', 'одинаковых ответов')}`)), h('b', 'n', m.score + '%')),
+    add(...head('Мэтчи года', 'Топ парочки'), rows(couples, (m, i) => h('li', 'couple', h('div', 'row', h('b', 'n', String(i + 1)), h('div', 'nm', h('strong', 'pair', h('i', '', m.pair[0]), '♥', h('i', '', m.pair[1])), h('span', '', `${plural(m.shared, 'общий артист', 'общих артиста', 'общих артистов')} · совпадение ${m.score}%\n${m.same} ${plural(m.same, 'одинаковый ответ', 'одинаковых ответа', 'одинаковых ответов')}`)), h('b', 'n', String(m.shared))),
       h('div', 'faces', ...m.names.slice(0, 8).map(n => th(artImg[n], '', 'face-s')))), 2));
 
   // The summary card, like the last Spotify Wrapped slide.
-  const best = id => clear(nom[id]) && h('div', '', h('small', '', one(nom[id].title)), h('b', '', nom[id].top[0].name), nom[id].top[0].artist && h('span', '', nom[id].top[0].artist));
+  const best = id => { const l = wins(nom[id]); return l && h('div', '', h('small', '', one(nom[id].title)), h('b', '', l.map(t => t.name).join(' · ')), l[0].artist && h('span', '', [...new Set(l.map(t => t.artist))].join(' · '))); };
   const details = h('a', 'primary', 'Подробные данные'); details.href = ADMIN ? `/admin/${ADMIN}/wrapped/details` : '/wrapped/details';
   const again = h('button', 'ghost', 'Смотреть заново'); again.type = 'button'; again.onclick = () => go(0);
   const home = h('a', 'ghost', 'К анкетам'); home.href = ADMIN ? `/admin/${ADMIN}` : '/forms';
@@ -189,7 +218,7 @@ function build(w) {
       g[5] && g[4] && h('div', '', h('small', '', 'Поколение'), h('b', '', GENS(g[5].points >= g[4].points ? 5 : 4))),
       w.agencies[0] && h('div', '', h('small', '', 'Агентство'), h('b', '', short(w.agencies[0].name)))), 3),
     h('div', 'end', details, again, home));
-  window.REVEALS?.after?.(slides, { w, nom, clear, gen });
+  window.REVEALS?.after?.(slides, { w, nom, clear, gen, wins });
   return slides;
 }
 
@@ -217,8 +246,8 @@ function play(slides) {
   // Numbers count up from zero as their block rises. A newer run or leaving the slide ends the old run on the final text.
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const count = s => !still.matches && s.querySelectorAll('.stats b, .huge, .tug-num:not(.small) b, .score-line b, .row > .n:last-child, .row.own > .n').forEach(el => {
-    const to = el.dataset.n ??= el.textContent, cs = getComputedStyle(el), start = performance.now() + 200 + (parseFloat(cs.getPropertyValue('--intro')) || 0) + 120 * (parseFloat(cs.getPropertyValue('--d')) || 0);
-    const step = now => { if (el.step !== step) return; const k = Math.min(1, Math.max(0, (now - start) / 900));
+    const to = el.dataset.n ??= el.textContent, cs = getComputedStyle(el), start = 200 + (parseFloat(cs.getPropertyValue('--intro')) || 0) + 120 * (parseFloat(cs.getPropertyValue('--d')) || 0);
+    const step = () => { if (el.step !== step) return; const k = Math.min(1, Math.max(0, (elapsed - start) / 900)); // the slide's clock, so a pause stops the count too
       el.textContent = k < 1 && s.classList.contains('on') ? to.replace(/\d+/g, n => Math.round(n * (1 - (1 - k) ** 3))) : to;
       if (el.textContent !== to) requestAnimationFrame(step); };
     el.step = step; requestAnimationFrame(step); });
@@ -228,14 +257,15 @@ function play(slides) {
     for (let k = i; k < i + 3; k++) loadSlide(k);
     els.forEach((s, j) => s.classList.toggle('on', j === i)); count(els[i]);
     fills.forEach((f, j) => { f.style.transform = `scaleX(${j < i ? 1 : 0})`; });
-    if (!stopped) resume();
+    if (stopped) setStopped(false); else resume(); // moving on plays again, like Instagram
   };
-  const setStopped = v => { stopped = v; story.classList.toggle('paused', v);pause.textContent = v ? '▶' : '❚❚'; pause.setAttribute('aria-label', v ? 'Играть' : 'Пауза'); if (!v) resume(); };
+  const hold = v => { held = v; story.classList.toggle('held', v); }; // the class stops the CSS animations as well
+  const setStopped = v => { stopped = v; story.classList.toggle('paused', v); pause.textContent = v ? '▶' : '❚❚'; pause.setAttribute('aria-label', v ? 'Играть' : 'Пауза'); if (!v) resume(); };
   pause.onclick = () => setStopped(!stopped);
   const tick = now => {
     if (!held && !stopped && !document.hidden) elapsed += Math.min(now - last, 100);
     last = now;
-    const dur = DUR + (slides[i].intro || 0) + (slides[i].extra || 0); // an intro makes its slide longer
+    const dur = (slides[i].read || READ) + (slides[i].intro || 0) + (slides[i].extra || 0); // an intro makes its slide longer
     fills[i].style.transform = `scaleX(${Math.min(1, elapsed / dur)})`;
     if (elapsed >= dur && i < slides.length - 1) go(i + 1);
     if (stopped || (i === slides.length - 1 && elapsed >= dur)) { running = false; return; }
@@ -243,16 +273,16 @@ function play(slides) {
   };
   // A quick tap moves on, holding the finger pauses, like Instagram and Spotify stories.
   for (const [zone, dir] of [[left, -1], [right, 1]]) {
-    zone.onpointerdown = () => { held = true; down = performance.now(); };
-    zone.onpointerup = () => { held = false; if (performance.now() - down < 300) go(i + dir); };
-    zone.onpointerleave = zone.onpointercancel = () => { held = false; };
+    zone.onpointerdown = () => { hold(true); down = performance.now(); };
+    zone.onpointerup = () => { hold(false); if (performance.now() - down < 300) go(i + dir); };
+    zone.onpointerleave = zone.onpointercancel = () => hold(false);
   }
   addEventListener('keydown', e => {
     if (e.key === 'ArrowRight') go(i + 1); else if (e.key === 'ArrowLeft') go(i - 1);
     else if (e.key === ' ' && !e.target.closest('a, button')) { e.preventDefault(); setStopped(!stopped); }
   });
   // Lists show as many rows as the screen fits, so a short phone drops the last rows first.
-  const fit0 = () => story.querySelectorAll('.rows, .gen-col, .box, .board').forEach(ol => { const li = [...ol.children]; li.forEach(x => { x.hidden = false; });
+  const fit0 = () => story.querySelectorAll('.rows, .gen-col, .box, .board, .free .chips').forEach(ol => { const li = [...ol.children]; li.forEach(x => { x.hidden = false; });
     for (let k = li.length - 1; k > 0 && ol.scrollHeight > ol.clientHeight; k--) li[k].hidden = true; });
   const fit = () => { story.style.setProperty('--k', Math.max(1, story.clientWidth / 420)); requestAnimationFrame(fit0); };
   new ResizeObserver(fit).observe(story); document.fonts?.ready.then(fit);

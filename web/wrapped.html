@@ -74,7 +74,8 @@
   .slide::after { inset: -40%; background: repeating-radial-gradient(ellipse 60% 45% at 62% 38%, transparent 0 22px, color-mix(in srgb, var(--fg, #fff) 10%, transparent) 22px 23.5px);
     mask-image: radial-gradient(closest-side at 62% 40%, #000, transparent); }
   .slide:nth-child(even)::before, .slide:nth-child(even)::after { scale: -1 1; } /* mirrored, so neighbours do not look the same */
-  .story.paused .slide::before, .story.paused .slide::after { animation-play-state: paused; } /* the pause button stops the endless motion too */
+  /* Pause and a held finger stop every animation on the slide, so the content under an intro does not rise on its own */
+  .story:is(.paused, .held) .slide :is(*, *::before, *::after), .story:is(.paused, .held) .slide::before, .story:is(.paused, .held) .slide::after { animation-play-state: paused !important; }
   @keyframes drift { to { transform: translate(8%, -6%) rotate(30deg) scale(1.15); } }
   @keyframes turn { to { transform: rotate(-24deg) scale(1.2); } }
   @keyframes rise { from { opacity: 0; transform: translateY(24px) scale(.97); } }
@@ -133,17 +134,19 @@
   .s1 .block { height: 42%; } .s2 .block { height: 30%; } .s3 .block { height: 20%; }
   .step .block { background: linear-gradient(var(--m), color-mix(in srgb, var(--m) 55%, #000)); color: #000; }
   .ring { --p: 0; width: 100%; aspect-ratio: 1; border-radius: 50%; padding: 6px; background: conic-gradient(currentColor calc(var(--p) * 3.6deg), color-mix(in srgb, currentColor 18%, transparent) 0); }
+  .ring > .two { display: flex; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; } .two > * { flex: none; width: 50%; height: 100%; object-fit: cover; } /* a percent width, so the photo's own width cannot stretch the grid */ .two > * + * { border-left: 2px solid var(--fg); } /* a tie: both faces, half and half */
   .ring > .ph { background: color-mix(in srgb, var(--fg, #fff) 25%, #000); }
   img[src^="/logos/"]:not(.logo) { object-fit: contain; background: #fff; padding: 3px; }
   .ring > img, .ring > .ph { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; position: relative; overflow: hidden; } .ring .ph span { font-size: 14px; padding: 8px; }
-  .rings { flex: 1; min-height: 0; container-type: size; display: grid; grid-template-columns: 1fr 1fr; align-content: space-evenly; gap: 14px 18px; }
+  .rings { flex: 1; min-height: 0; container-type: size; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: space-evenly; gap: 14px 18px; }
   .rings > div:last-child:nth-child(odd) { grid-column: span 2; width: calc(50% - 7px); justify-self: center; }
   .rings > div { display: grid; justify-items: center; text-align: center; gap: 2px; min-width: 0; } .rings .ring { width: min(74%, calc(50cqh - 72px)); } /* a ring leaves its row ~65px for the three captions */
   .rings.many { gap: 8px 14px; } .rings.many .ring { width: min(58%, calc(33.3cqh - 72px)); }
   .rings small { font: 700 9px Unbounded, sans-serif; letter-spacing: .08em; text-transform: uppercase; opacity: .75; margin-top: 4px; }
   .rings b { font-weight: 800; line-height: 1.15; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
   .rings em { font-style: normal; font-size: 12px; opacity: .8; }
-  .unite { display: grid; grid-template-columns: 44% 1fr; gap: 16px; align-items: center; } .unite > div { min-width: 0; } .unite span { display: block; font-weight: 700; } .unite .huge.frac { font-size: 12cqw; }
+  .unite { display: grid; grid-template-columns: 44% 1fr; gap: 16px; align-items: center; } .unite > div { min-width: 0; } .unite span { display: block; font-weight: 700; } .unite .huge.frac { font-size: 12cqw; display: block; } /* inline, its tall line box would cover the text under it */
+  .unite .who { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font: 800 20px/1.15 Unbounded, sans-serif; }
   .row.ag { grid-template-columns: 72px 1fr; } .row.ag .logo, .worst .logo { width: 72px; height: 44px; } .row .chips { margin: 2px 0 0; } .row .chips span { font-size: 11px; padding: 2px 8px; }
   .tug { display: flex; height: 18px; border-radius: 99px; overflow: hidden; gap: 3px; } .tug i:first-child { background: currentColor; } .tug i:last-child { background: color-mix(in srgb, currentColor 30%, transparent); }
   .tug-num { display: flex; justify-content: space-between; font: 900 44px/1 Unbounded, sans-serif; } .tug-num b:last-child { opacity: .6; } .tug-num.small { font: 800 12px Unbounded, sans-serif; margin-top: -8px; }
@@ -161,6 +164,16 @@
   .board .nm em { display: block; font-size: 11px; font-style: normal; font-weight: 700; opacity: .75; }
   .board .nm span, .board .nm strong { white-space: normal; overflow-wrap: anywhere; } /* two faces leave a narrow column, so wrap the title instead of cutting it */
   .duo { display: flex; } .duo .face-s { width: 34px; height: 34px; margin: 0; } .duo .face-s + .face-s { margin-left: -14px; }
+  .notes { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; gap: 10px; }
+  .note { display: grid; gap: 5px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, currentColor 14%, transparent); rotate: -1deg; } .note:nth-child(2) { rotate: 1deg; }
+  .note > b { font: 800 20px/1.15 Unbounded, sans-serif; overflow-wrap: anywhere; } .note > b em { margin-left: 8px; font: 700 12px Manrope, sans-serif; font-style: normal; opacity: .75; }
+  .said { margin: 0; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .said span { font-size: 12px; opacity: .7; }
+  .free { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; gap: 10px; }
+  .free > div { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, currentColor 14%, transparent); }
+  .free .chips { margin: 0; min-height: 0; overflow: hidden; } .free > div:has(.snaps) { flex-shrink: 0; } /* fit0 drops the last quotes that do not fit */ .chips.says span { border-radius: 12px; }
+  .snaps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .snap { width: 100%; height: auto; aspect-ratio: 1; border-radius: 10px; }
+  .snap.ph span { display: grid; padding: 6px; font: 800 11px/1.1 Manrope, sans-serif; opacity: .8; } /* no photo, so the answer itself */
+  @media (max-height: 700px) { .snaps > :nth-child(n+5) { display: none; } .said + .said { display: none; } .chips.ex { display: none; } } /* a short phone keeps one row of outfits, one quote per sticker and no own-taste examples */
   .bubbles { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 12px 10px; }
   .bubbles > div { width: calc(31% * var(--s)); display: grid; justify-items: center; text-align: center; min-width: 0; } .bubbles .face { width: 100%; }
   .bubbles b { font-weight: 800; font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 4px; } .bubbles span { font-size: 11px; font-weight: 700; opacity: .75; }

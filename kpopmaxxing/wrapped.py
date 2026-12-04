@@ -14,7 +14,7 @@ def wrapped(img_base='/api/wrapped/img/'):
     nominations: every answer with points, votes and voters. A voter is [nick, place], the nick is the public name on the poster.
     An answer with notes under the picture carries them as notes: [[nick, note]].
     idols: idols with a known group, as {name, group, ...}, summed over the nominations about one idol. Their answers carry stage and group.
-    people: nick -> {answers, own: [[nomination id, answer]] nobody else gave, noms: nominations filled}.
+    people: nick -> {answers, own: [[nomination id, answer]] nobody else gave, noms: nominations filled, fav: [artist, answers about her]}.
     artists: groups and soloists across all nominations about artists (a member counts for her group), with generation and agency.
     generations, agencies: those artists summed up. matches: pairs with 3+ shared artists, scored by the share of the artists and answers they have in common."""
     with forms_db() as c:
@@ -23,6 +23,7 @@ def wrapped(img_base='/api/wrapped/img/'):
     text = lambda st, k: (st['texts'].get(k) or '').strip()
     forms = [(fid, st) for fid, st in forms if text(st, 'avatar-cap')]  # a form counts only with its author filled in
     noms, art, art_img, liked, taste = [], {}, {}, collections.defaultdict(set), collections.defaultdict(set)  # each nick's artist keys and answers, for the matches
+    fan = collections.defaultdict(collections.Counter)  # each nick's answers per artist, for the fan of the year
     notes, picked = collections.defaultdict(list), {}  # idols with a known group, so 'Karina (aespa)' becomes ['Karina', 'aespa']
     spell = collections.defaultdict(collections.Counter)  # the most common spelling of an answer is shown
     for cat in CATEGORIES['categories']:
@@ -85,7 +86,7 @@ def wrapped(img_base='/api/wrapped/img/'):
                         spell['artist:' + squash(who)][who] += 1
                     for g in found:
                         a = art.setdefault(g['key'], {'g': g, 'votes': 0, 'points': 0, 'voters': set(), 'cats': collections.Counter()})
-                        a['votes'] += 1; a['points'] += points; a['voters'].add(nick); a['cats'][n['title']] += 1; liked[nick].add(g['key'])
+                        a['votes'] += 1; a['points'] += points; a['voters'].add(nick); a['cats'][n['title']] += 1; liked[nick].add(g['key']); fan[nick][g['key']] += 1
                         if pic and not is_track and n.get('placeholder') in ('исполнитель', 'группа', 'артист'): art_img.setdefault(g['key'], img_base + pic)  # a cover is not the artist's picture
                 respondents += bool(seen)
             top = []
@@ -125,6 +126,9 @@ def wrapped(img_base='/api/wrapped/img/'):
                 'people': len(a['voters']), 'voters': sorted(a['voters'], key=str.casefold), 'cats': a['cats'].most_common(),
                 'gen': a['g']['gen'], 'agency': a['g']['agency'],
                 'img': ('/api/img?u=' + GROUP_PHOTOS[k]) if k in GROUP_PHOTOS else art_img.get(k), 'key': k} for k, a in artists]
+    name_of = {a['key']: a['name'] for a in artists}
+    for nick, c in fan.items():
+        if nick in people: k, n = c.most_common(1)[0]; people[nick]['fav'] = [name_of[k], n]
     gens, agencies = collections.defaultdict(list), collections.defaultdict(list)
     for a in artists:
         if a['gen']: gens[a['gen']].append(a)
