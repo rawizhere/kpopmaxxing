@@ -33,6 +33,21 @@ const GEN = g => g ? h('span', 'gen g' + g, GENS(g)) : null;
 let activeVoter = null, activeGen = '0', curIdx = 0;
 let sections = [], navBtns = [], cardToSection = new Map(), bannerEl, emptyEl, profileEl, profiles = new Map();
 
+// Two views of the same lists: a table with who voted, or a podium of the top three with the rest below
+const viewBox = document.getElementById('view');
+let view = 'table';
+try { if (localStorage.getItem('details-view') === 'podium') view = 'podium'; } catch {}
+const setView = v => {
+  view = v;
+  document.body.classList.toggle('view-table', v === 'table');
+  document.body.classList.toggle('view-podium', v === 'podium');
+  viewBox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+  try { localStorage.setItem('details-view', v); } catch {}
+  if (sections.length) applyFilters();
+};
+setView(view);
+viewBox.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.view !== view) setView(b.dataset.view); };
+
 toggleVotersBtn.onclick = () => {
   const hidden = document.body.classList.toggle('hide-voters');
   toggleVotersBtn.setAttribute('aria-pressed', String(!hidden));
@@ -41,7 +56,7 @@ toggleVotersBtn.onclick = () => {
 const CHIPS = 6; // tag lists show this many until the row is opened
 function chipList(list, isVoters) {
   const more = !isVoters && list.length > CHIPS ? h('span', 'chip-tag more-n', `+${list.length - CHIPS}`) : null;
-  return h('div', isVoters ? 'chips voters' : 'chips', more, ...list.map(([a, b, isNick]) => {
+  return h('div', isVoters ? 'chips voters' : 'chips', ...list.map(([a, b, isNick]) => {
     if (isNick) {
       const btn = h('button', 'vchip', a, b ? h('b', '', b) : null);
       btn.type = 'button';
@@ -50,14 +65,13 @@ function chipList(list, isVoters) {
       return btn;
     }
     return h('span', 'chip-tag', a, b !== '' && b != null ? ' ' : '', b !== '' && b != null ? h('b', '', String(b)) : null);
-  }));
+  }), more);
 }
 
 const nickBtn = nick => { const b = h('button', 'vchip', nick); b.type = 'button'; b.title = nick; b.dataset.nick = nick; b.onclick = () => setVoter(activeVoter === nick ? null : nick); return b; };
 
-// Every list scrolls inside its card, so a long nomination never moves the tiles around it.
+// A list shows its first rows and a button for the rest, so a long nomination never needs its own scroll.
 function card(id, title, sub, rows, { wide, before, unit = '', isFree = false, voterAware = false } = {}) {
-  const max = Math.max(1, ...rows.map(r => r.v || 0));
   const soleTop = rows.length === 1 || (rows.length > 1 && (rows[0].v > rows[1].v || (rows[0].pts || 0) > (rows[1].pts || 0)));
   const list = h('ol', 'rows', ...rows.map((r, i) => {
     if (isFree) {
@@ -77,16 +91,15 @@ function card(id, title, sub, rows, { wide, before, unit = '', isFree = false, v
       li.dataset.voters = '\x1f' + r.nick + '\x1f';
       return li;
     }
-    const bar = h('div', 'bar', h('i')); bar.firstChild.style.width = Math.round(r.v / max * 100) + '%';
     const hasVoters = !!(r.voters && r.chips?.length);
     const cls = ['r', i === 0 && soleTop ? 'top1' : '', hasVoters ? 'has-voters' : ''].filter(Boolean).join(' ');
     const name = r.nick ? nickBtn(r.nick) : h('b', '', r.name); name.title = r.name;
     const titleLine = h('div', 't', name, !r.sub ? GEN(r.gen) : null);
     const subLine = (r.sub || (r.sub && r.gen)) ? h('div', 'r-sub', r.sub ? h('span', '', r.sub) : null, GEN(r.gen)) : null;
     const li = h('li', cls, h('span', 'n', String(i + 1)), 'img' in r ? pic(r.img, r.name) : h('span', 'ph', ini(r.name)),
-      h('div', 'nm', titleLine, subLine, bar, ...(r.notes || []).map(([nick, note]) => h('p', 'note', `«${note}» · ${nick}`))),
+      h('div', 'nm', titleLine, subLine, ...(r.notes || []).map(([nick, note]) => h('p', 'note', `«${note}» · ${nick}`))),
       h('div', 'v', String(r.v) + unit, r.small ? h('small', '', r.small) : null),
-      r.chips?.length ? chipList(r.chips, !!r.voters) : null);
+      r.chips?.length ? chipList(r.chips, !!r.chips[0][2]) : null);
     if (hasVoters) li.title = 'Нажми, чтобы показать кто голосовал';
     li.onclick = ev => { if (!ev.target.closest('button, a')) li.classList.toggle('open'); }; // an open row also shows its full name
     li.dataset.text = [r.name, r.sub, ...(r.chips || []).map(c => c[0]), ...(r.voters || []), ...(r.notes || []).map(x => x[1]), r.text].join(' ').toLowerCase();
@@ -94,14 +107,17 @@ function card(id, title, sub, rows, { wide, before, unit = '', isFree = false, v
     if (r.gen) li.dataset.gen = r.gen;
     return li;
   }));
-  const c = h('section', wide ? 'card wide' : 'card', h('h3', '', title), sub ? h('small', '', sub) : null, before, list);
+  const more = h('button', 'more'); more.type = 'button';
+  more.onclick = () => { c.dataset.all = '1'; applyFilters(); };
+  const c = h('section', wide ? 'card wide' : 'card', h('h3', '', title), sub ? h('small', '', sub) : null, before, list, more);
   c.id = id;
+  if (!isFree && rows.some(r => 'img' in r)) c.dataset.pics = '1'; // only lists with covers get a podium
   if (voterAware) c.dataset.voterAware = '1';
   if (rows.some(r => r.gen)) c.dataset.gens = '1';
   return c;
 }
 
-const COLORS = ['#FF5CA8', '#A9BCFF', '#FFC46B', '#6EE7C8', '#C792EA', '#5A5068'];
+const COLORS = ['#FF6FB1', '#C9A3D9', '#8F86A0', '#6E6779', '#4B4553', '#2E2A35'];
 const svg = (tag, attrs, ...kids) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) n.setAttribute(k, attrs[k]); n.append(...kids.filter(Boolean)); return n; };
 const chart = (title, sub, ...body) => h('section', 'chart', h('h3', '', title), sub ? h('small', '', sub) : null, ...body);
 
@@ -124,10 +140,10 @@ function charts(w) {
     donut(w.generations.toSorted((a, b) => b.points - a.points).map(x => ({ name: GENS(x.gen), v: x.points })), 5, String(w.generations.reduce((a, x) => a + x.points, 0)))));
   out.push(chart('Агентства', 'У чьих артистов больше баллов.', donut(w.agencies.map(x => ({ name: x.name, v: x.points })), 5, String(w.agencies.length))));
   const noms = w.nominations.filter(n => n.kind !== 'free' && n.top.length && n.respondents >= 3).map(n => ({ n, p: Math.round(n.top[0].votes / n.respondents * 100) })).sort((a, b) => b.p - a.p);
-  const list = (cls, title, xs) => h('div', cls, h('h4', '', title), h('ol', '', ...xs.map(({ n, p }) => { const bar = h('div', 'bar', h('i')); bar.firstChild.style.width = p + '%';
+  const list = (cls, title, xs) => h('div', cls, h('h4', '', title), h('ol', '', ...xs.map(({ n, p }) => {
     const a = h('a', '', n.title.replace(/\n/g, ' ')); a.href = '#' + n.id;
     a.onclick = ev => { ev.preventDefault(); goToId(n.id); };
-    return h('li', '', h('div', '', h('b', '', a), h('b', '', p + '%')), h('span', '', `${n.top[0].name}${n.top[0].artist ? ' · ' + n.top[0].artist : ''}`), bar); })));
+    return h('li', '', h('div', '', h('b', '', a), h('b', '', p + '%')), h('span', '', `${n.top[0].name}${n.top[0].artist ? ' · ' + n.top[0].artist : ''}`)); })));
   if (noms.length >= 4) { const k = Math.min(5, Math.floor(noms.length / 2));
     const c = chart('Где мы согласны', 'Доля анкет, где назван победитель номинации.', h('div', 'agree', list('', 'Единодушно', noms.slice(0, k)), list('low', 'Мнения разошлись', noms.slice(-k).reverse())));
     c.classList.add('full'); agree = c; }
@@ -150,7 +166,7 @@ function charts(w) {
         svg('text', { x: W - 10, y: H - 8, 'text-anchor': 'end' }, `сколько человек назвали → (из ${maxX})`),
         svg('text', { x: 4, y: 9 }, 'раз на человека ↑'),
         ...[1, maxY].map(v => svg('text', { x: L - 6, y: Y(v) + 3, 'text-anchor': 'end' }, String(v))),
-        ...pts.map(a => svg('circle', { cx: X(a.people), cy: Y(a.votes / a.people), r: 3 + Math.sqrt(a.votes) * .6, fill: a.gen === 5 ? '#FF5CA8' : a.gen === 4 ? '#A9BCFF' : '#C792EA', 'fill-opacity': .75 },
+        ...pts.map(a => svg('circle', { cx: X(a.people), cy: Y(a.votes / a.people), r: 3 + Math.sqrt(a.votes) * .6, fill: a.gen === 5 ? '#FF6FB1' : a.gen === 4 ? '#C9A3D9' : '#6E6779', 'fill-opacity': .8 },
           svg('title', {}, `${a.name}: ${a.people} чел., ${a.votes} упоминаний`))),
         ...labels.map(a => { const x = X(a.people), right = x > W * .7;
           return svg('text', { class: 'lbl', x: right ? x - 9 : x + 9, y: Y(a.votes / a.people) + 4, 'text-anchor': right ? 'end' : 'start' }, a.name); })));
@@ -227,16 +243,22 @@ function applyFilters() {
   app.querySelectorAll('.card').forEach(c => {
     if (v && !c.dataset.voterAware) { c.hidden = true; return; }
     const genOn = activeGen !== '0' && c.dataset.gens; // the generation filter skips cards whose rows have no generation
+    const pod = view === 'podium' && c.dataset.pics, limit = filtering || genOn || c.dataset.all ? Infinity : pod ? 15 : 10;
     let idx = 0;
     c.querySelectorAll('.rows > li').forEach(li => {
       const hit = (!s || li.dataset.text.includes(s)) && (!v || li.dataset.voters.includes('\x1f' + v + '\x1f')) && (!genOn || li.dataset.gen === activeGen);
       li.hidden = !hit;
+      li.classList.remove('pod', 'cut');
       if (!hit) return;
       idx++;
+      li.classList.toggle('pod', !!pod && idx <= 3);
+      li.classList.toggle('cut', idx > limit);
       const num = li.querySelector('.n');
       if (num) num.textContent = idx;
     });
     c.hidden = !idx;
+    const more = c.querySelector(':scope > .more');
+    if (more) { more.hidden = idx <= limit; more.textContent = `Показать ещё ${idx - limit}`; }
   });
 
   sections.forEach((g, idx) => {
@@ -246,15 +268,7 @@ function applyFilters() {
       const hasVisible = !!g.querySelector('.card:not([hidden]), .chart:not([hidden])');
       g.hidden = !hasVisible;
     }
-    if (!g.hidden) {
-      visibleGroups++;
-      const grid = g.querySelector('.cards:not(.ov)');
-      if (grid) {
-        const visCols = [...grid.querySelectorAll('.card:not([hidden]):not(.wide)')].length;
-        grid.classList.toggle('cols-1', visCols === 1);
-        grid.classList.toggle('cols-2', visCols === 2 || visCols === 4);
-      }
-    }
+    if (!g.hidden) visibleGroups++;
     const pager = g.querySelector('.pager');
     if (pager) pager.hidden = filtering;
   });
