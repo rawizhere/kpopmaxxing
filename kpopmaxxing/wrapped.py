@@ -3,7 +3,7 @@ import collections
 import json
 import re
 
-from .catalog import AGENCIES, CATEGORIES, GROUP_PHOTOS, GROUPS, HOLDING, SOLO_IDOLS, STAGES, groups_in, logo, photo_for, squash, variants
+from .catalog import AGENCIES, CATEGORIES, GROUP_PHOTOS, GROUPS, HOLDING, SOLO_IDOLS, STAGES, groups_in, kpop, logo, photo_for, squash, variants
 from .forms import forms_db
 
 
@@ -13,7 +13,7 @@ def wrapped(img_base='/api/wrapped/img/'):
     The top sorts by points, then votes, then the better places. Artists, idols, generations and agencies sum the points of every mention. Loss, shame and flop of the year do not count for artists and matches.
     nominations: every answer with points, votes and voters. A voter is [nick, place], the nick is the public name on the poster.
     An answer with notes under the picture carries them as notes: [[nick, note]].
-    idols: idols with a known group, as {name, group, ...}, summed over the nominations about one idol. Their answers carry stage and group.
+    idols: idols with a known group, as {name, group, born, height, mbti, country, ...}, summed over the nominations about one idol. Their answers carry stage and group.
     people: nick -> {answers, own: [[nomination id, answer]] nobody else gave, noms: nominations filled, fav: [artist, answers about her]}.
     artists: groups and soloists across all nominations about artists (a member counts for her group), with generation and agency.
     generations, agencies: those artists summed up. matches: pairs with 3+ shared artists, scored by the share of the artists and answers they have in common."""
@@ -110,7 +110,13 @@ def wrapped(img_base='/api/wrapped/img/'):
             if 'group' not in t: continue  # only known idols, the group members and soloists in kpop.db. An unknown bare name may be anyone.
             x = idols.setdefault(t['name'], {'name': t['stage'], 'group': t['group'], 'votes': 0, 'points': 0, 'img': None, 'voters': set(), 'cats': []})
             x['votes'] += t['votes']; x['points'] += t['points']; x['img'] = x['img'] or t['img']; x['voters'].update(v[0] for v in t['voters']); x['cats'].append([nm['title'], t['votes']])
-    idols = [{**x, 'voters': sorted(x['voters'], key=str.casefold)} for x in sorted(idols.values(), key=lambda x: (-x['points'], -x['votes'], -len(x['cats'])))]
+    with kpop() as c:  # birth, height, MBTI and country, for the idols' passport. An idol is found by her stage name and any of her groups.
+        facts = {}
+        for stage, grp, solo, *f in c.execute('''SELECT i.stage, g.name, i.group_id IS NULL, i.birth, i.height_cm, i.mbti, i.country FROM idols i
+                                                LEFT JOIN memberships m ON m.idol_id = i.id LEFT JOIN groups g ON g.id = COALESCE(m.group_id, i.group_id)'''):
+            for k in {squash(grp or ''), ''} if solo else {squash(grp or '')}: facts.setdefault((squash(stage), k), f)  # a soloist is named without a group, though she was in one
+    fact = lambda x: dict(zip(('born', 'height', 'mbti', 'country'), facts.get((squash(x['name']), squash(x['group'] or '')), [None] * 4), strict=True))
+    idols = [{**x, **fact(x), 'voters': sorted(x['voters'], key=str.casefold)} for x in sorted(idols.values(), key=lambda x: (-x['points'], -x['votes'], -len(x['cats'])))]
     people = {}  # each nick's answers, the ones nobody else gave and the nominations filled, for the participant plate and the own-taste slide
     for nm in noms:
         for t in nm['top']:

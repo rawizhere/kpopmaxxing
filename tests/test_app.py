@@ -63,6 +63,7 @@ class Wrapped(unittest.TestCase):
         self.assertNotIn('notes', self.nom['albums']['top'][0])
         self.assertEqual((self.nom['idol']['top'][0]['stage'], self.nom['idol']['top'][0]['group']), ('Karina', 'aespa'))
         self.assertEqual([(i['name'], i['group'], i['votes']) for i in self.w['idols']], [('Karina', 'aespa', 2)])
+        self.assertEqual(self.w['idols'][0]['country'], 'Korea, Republic of')  # facts from kpop.db, for the passport slide
         self.assertEqual(self.nom['agency-worst']['top'][0]['name'], 'HYBE Corporation')  # typed 'hybe' finds the kpop.db name
         self.assertEqual(self.w['people']['@a']['noms'], 4)
         self.assertEqual(self.w['people']['@a']['fav'], ['aespa', 3])  # albums, idol Karina and choreo, IVE has one
