@@ -70,7 +70,7 @@ function build(w) {
   // 2. Music
   const rel = id => nom[id].top.map(t => ({ ...it(t, t.artist), v: t.points, say: `${t.points}\u00a0б.` })); // ranked lists sort by points
   for (const [id, title, view] of [['albums', 'Альбом года', heroBars], ['titles', 'Заглавка года', vinyl], ['mvs', 'Клип года', grid6], ['tracks', 'Лучшие треки', sideHero]])
-    if (nom[id]?.top.length) { const p = window.REVEALS?.[id]?.(rel(id), view); add(...head(nom[id].title, title), ...(p?.kids || view(rel(id)))); if (p) Object.assign(slides.at(-1), p); }
+    if (nom[id]?.top.length) { const p = window.REVEALS?.[id]?.(rel(id), view, w); add(...head(nom[id].title, title), ...(p?.kids || view(rel(id)))); if (p) Object.assign(slides.at(-1), p); }
 
   // 3. Artists. Groups are summed over every nomination, then idols over the idol nominations.
   const a1 = w.artists[0];

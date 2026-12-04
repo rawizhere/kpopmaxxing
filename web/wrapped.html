@@ -69,12 +69,12 @@
   /* Live background: light and shade drift over the slide colour, topographic lines turn slowly. Both stay under the content. */
   /* isolation keeps the layers above the slide colour. The slide then sits over the tap zones, so taps pass through it to them, except on the buttons. */
   .slide { isolation: isolate; z-index: 5; pointer-events: none; } .end { pointer-events: auto; }
-  /* A full-screen intro (.pi.full) covers the slide, so it gets the same layers: they start with the slide and match it under the fade */
-  .slide::before, .slide::after, .pi.full::before, .pi.full::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
-  .slide::before, .pi.full::before { inset: -30%; mix-blend-mode: soft-light; background: radial-gradient(closest-side at 32% 30%, rgba(255,255,255,.85), transparent), radial-gradient(closest-side at 70% 72%, rgba(0,0,0,.7), transparent); }
-  .slide::after, .pi.full::after { inset: -40%; background: repeating-radial-gradient(ellipse 60% 45% at 62% 38%, transparent 0 22px, color-mix(in srgb, var(--fg, #fff) 10%, transparent) 22px 23.5px);
+  /* Plain alpha, not soft-light: a blend mode makes the phone redraw the whole slide on every frame */
+  .slide::before, .slide::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
+  .slide::before { inset: -30%; background: radial-gradient(closest-side at 32% 30%, rgba(255,255,255,.3), transparent), radial-gradient(closest-side at 70% 72%, rgba(0,0,0,.24), transparent); }
+  .slide::after { inset: -40%; background: repeating-radial-gradient(ellipse 60% 45% at 62% 38%, transparent 0 22px, color-mix(in srgb, var(--fg, #fff) 10%, transparent) 22px 23.5px);
     mask-image: radial-gradient(closest-side at 62% 40%, #000, transparent); }
-  .slide:nth-child(even)::before, .slide:nth-child(even)::after, .slide:nth-child(even) .pi.full::before, .slide:nth-child(even) .pi.full::after { scale: -1 1; } /* mirrored, so neighbours do not look the same */
+  .slide:nth-child(even)::before, .slide:nth-child(even)::after { scale: -1 1; } /* mirrored, so neighbours do not look the same */
   /* Pause and a held finger stop every animation on the slide, so the content under an intro does not rise on its own */
   .story:is(.paused, .held) .slide :is(*, *::before, *::after), .story:is(.paused, .held) .slide::before, .story:is(.paused, .held) .slide::after { animation-play-state: paused !important; }
   @keyframes drift { to { transform: translate(8%, -6%) rotate(30deg) scale(1.15); } }
@@ -91,8 +91,8 @@
   @supports (animation-delay: calc(sibling-index() * 0.1s)) { .rows > *, .gen-col > *, .box > *, .board > *, .card > * { --si: sibling-index(); } }
   /* Animations run only on the open slide, so they restart on each visit. --d is the step of the block's rise. */
   @media (prefers-reduced-motion: no-preference) {
-    .slide.on::before, .slide.on .pi.full::before { animation: drift 16s ease-in-out infinite alternate; }
-    .slide.on::after, .slide.on .pi.full::after { animation: turn 24s ease-in-out infinite alternate; }
+    .slide.on::before { animation: drift 16s ease-in-out infinite alternate; }
+    .slide.on::after { animation: turn 24s ease-in-out infinite alternate; }
     .slide.on .rise { animation: rise .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--intro, 0ms) + var(--d, 0) * 120ms); }
     .slide.on .rise:is(.kicker, .big) { animation-delay: calc(var(--d, 0) * 120ms); } /* the heading does not wait for an intro */
     .slide.on :is(.rows, .gen-col, .box) > * { animation: enter .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--intro, 0ms) + var(--d, 0) * 120ms + var(--si) * 70ms); }
@@ -100,8 +100,7 @@
     .slide.on .card > * { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(300ms + var(--si) * 110ms); }
     .slide.on .bar i, .slide.on .tug { animation: wipe 1s cubic-bezier(.3,.7,.2,1) both; animation-delay: calc(var(--intro, 0ms) + var(--d, 0) * 120ms + 250ms); }
     .slide.on .ring { animation: fill 1.2s cubic-bezier(.3,.7,.2,1) both; animation-delay: calc(var(--d, 0) * 120ms + 200ms); }
-    .slide.on .step .block { animation: grow .7s cubic-bezier(.2,.8,.2,1) both; } /* bronze, silver, then gold */
-    .slide.on .s3 .block { animation-delay: .4s; } .slide.on .s2 .block { animation-delay: .65s; } .slide.on .s1 .block { animation-delay: .9s; }
+    .slide.on .step .block { animation: grow .7s cubic-bezier(.2,.8,.2,1) .25s both; } /* all three at once, so gold does not lag behind */
   }
   .closed { position: fixed; inset: 0 0 var(--pl-h, 0px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
   .closed h1 { margin: 0; font: 900 clamp(32px, 7vw, 60px)/1.05 Unbounded, sans-serif; } .closed em { font-style: normal; color: var(--pink); } .closed p { color: var(--muted); margin: 0; }

@@ -11,7 +11,7 @@
   const set = (n, vars) => { for (const [k, v] of Object.entries(vars)) n.style.setProperty(k, v); return n; };
   let kf = 0; const keys = frames => { const name = 'pk' + kf++; css(`@keyframes ${name} { ${frames} }`); return name; };
   const intro = (cls, ms, ...kids) => set(el('div', 'pi ' + cls, ...kids), { '--out': ms + 150 + 'ms' }); // fades while the content rises (its first blocks wait 240 ms), so there is no empty frame between
-  const full = (cls, ms, kicker, ...kids) => intro('full ' + cls, ms, el('p', 'kicker', kicker), ...kids); // covers the whole slide, heading included
+  const full = (cls, ms, ...kids) => intro('full ' + cls, ms, ...kids); // the whole slide under the slide's kicker
   const cap = (text, at, stay, len) => set(el('p', 'pcap' + (stay ? ' stay' : ''), text), { '--at': at + 'ms', ...(len && { '--len': len + 'ms' }) });
   // A number that counts in CSS: an animated integer --n shown by a counter
   const cnt = (frames, at, len, tf = 'linear') => set(el('b', 'cnt'), { '--anim': keys(frames), '--at': at + 'ms', '--len': len + 'ms', '--tf': tf });
@@ -19,7 +19,8 @@
 
   css(`
   .pi { position: absolute; left: 22px; right: 22px; top: 176px; bottom: 28px; z-index: 3; pointer-events: none; container-type: size; }
-  .pi.full { inset: 0; padding: 150px 22px 28px; background: var(--bg); }
+  .pi.full { inset: 0; padding: 150px 22px 28px; } /* no background of its own: the slide's live background shows through, and the slide's heading waits for the intro */
+  .slide.on:has(> .pi.full) > .rise.big { animation-delay: calc(var(--intro, 0ms) + var(--d, 0) * 120ms); } .slide.on:has(> .pi.full) > .rise.kicker { animation: none; } .slide:has(> .pi.full) > .kicker { position: relative; z-index: 4; } /* the kicker stays through the intro, the title would tell the answer */
   .pi.full > .kicker { position: absolute; top: 96px; left: 22px; margin: 0; }
   .slide.on .pi { animation: pi-out .35s ease var(--out) forwards; }
   @keyframes pi-out { to { opacity: 0; visibility: hidden; } }
@@ -37,7 +38,7 @@
   .slide.on .cnt { animation: var(--anim) var(--len) var(--tf, linear) var(--at, 0ms) both; }
   /* Content under an intro waits for it */
   .slide.on .ring { animation-delay: calc(var(--intro, 0ms) + var(--d, 0) * 120ms + 200ms); }
-  .slide.on .s3 .block { animation-delay: calc(var(--intro, 0ms) + .4s); } .slide.on .s2 .block { animation-delay: calc(var(--intro, 0ms) + .65s); } .slide.on .s1 .block { animation-delay: calc(var(--intro, 0ms) + .9s); }
+  .slide.on .step .block { animation-delay: calc(var(--intro, 0ms) + .25s); }
 
   /* Albums: every album in a grid, losers fade from the last place up, the winner grows in the middle */
   .pa { display: grid; place-content: center; }
@@ -71,7 +72,7 @@
   .pf .v { height: calc(var(--ih) - 14px); margin-bottom: 14px; }
   .pf .v .t { aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: rgba(0,0,0,.3); }
   .pf .v .m { display: grid; grid-template-columns: 36px 1fr; gap: 10px; padding-top: 10px; }
-  .pf .v .a { width: 36px; height: 36px; border-radius: 99px; display: grid; place-items: center; background: color-mix(in srgb, var(--fg) 20%, transparent); font: 800 14px Unbounded, sans-serif; }
+  .pf .v .a { width: 36px; height: 36px; border-radius: 99px; display: grid; place-items: center; background: color-mix(in srgb, var(--fg) 20%, transparent); font: 800 14px Unbounded, sans-serif; overflow: hidden; }
   .pf .v b { display: block; font: 700 15px/1.2 Manrope, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pf .v span { font-size: 12px; opacity: .7; }
   .slide.on .pf .v:not(.win) { animation: pi-dim2 .5s ease var(--stop) forwards; }
   .slide.on .pf .v.win .t { animation: pi-pick .6s cubic-bezier(.2,.8,.2,1.3) var(--stop) forwards; }
@@ -121,16 +122,16 @@
   .ucount { text-align: center; font: 700 16px Manrope, sans-serif; } .ucount .cnt { display: block; font: 900 92px/1 Unbounded, sans-serif; letter-spacing: -.04em; }
 
   /* Idol of the year: a spotlight wanders over the faces and stops on the winner */
-  @property --x { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
-  @property --y { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
   .pl { display: grid; place-items: center; }
   .pl .sq { position: relative; width: min(100cqw, 100cqh - 40px); display: grid; grid-template-columns: repeat(3, 1fr); container-type: inline-size; }
   .pl .f { padding: 7px; } .pl .f > * { aspect-ratio: 1; border-radius: 50%; overflow: hidden; height: auto; }
-  .pl .spot { position: absolute; inset: -50%; background: radial-gradient(circle at var(--x) var(--y), transparent 0 16cqw, rgba(4,0,12,.92) 23cqw); box-shadow: 0 0 0 100vmax rgba(4,0,12,.92); } /* twice the faces, so the light on a corner face is round, not cut by the square; the shadow darkens the rest */
+  .pl .spot { position: absolute; left: -100%; top: -100%; width: 300%; height: 300%; background: radial-gradient(circle, transparent 0 16cqw, rgba(4,0,12,.92) 23cqw); box-shadow: 0 0 0 100vmax rgba(4,0,12,.92); } /* three times the faces, so the light on a corner face is round; the shadow darkens the rest. It moves by translate, which the GPU does without a repaint */
   .slide.on .pl .spot { animation: var(--anim) var(--len) both; }
   .slide.on .pl .f.win > * { animation: pi-gold .8s cubic-bezier(.2,.8,.2,1) var(--stop) forwards; transform-origin: var(--o); } /* no overshoot: a bounce of the gold ring reads as a blink */
   @keyframes pi-gold { to { scale: 1.12; box-shadow: 0 0 0 3px #F5C542, 0 0 14px rgba(245,197,66,.45); } }
   .pl > :is(.kicker, .pcap) { z-index: 2; }
+  .slide.on .pl .sq { animation: pi-lights .5s ease var(--lit) forwards; } /* the lights come on before the podium, so the big gold ring is gone when the podium's one rises */
+  @keyframes pi-lights { to { opacity: 0; } }
 
   /* Generations: a match, nomination by nomination, the rope follows the score */
   @property --q { syntax: '<number>'; inherits: true; initial-value: 50; }
@@ -184,9 +185,28 @@
   @keyframes pi-own { 50% { scale: 1.3; } to { background: var(--fg); } }
   .po .ucount { text-align: center; } .po .ucount .cnt::after { content: counter(n) '%'; }
 
-  /* Summary: each winner is stamped onto the card, the faces are dealt */
-  .slide.on .card.pz > * { animation: pi-stamp .45s cubic-bezier(.3,1.4,.5,1) both; animation-delay: calc(500ms + var(--si) * 260ms); }
-  @keyframes pi-stamp { from { opacity: 0; scale: 2.4; rotate: -8deg; } 70% { opacity: 1; } }
+  /* Summary: the faces are dealt, each winner is under a foil that gets scratched off, like a lottery ticket */
+  .card.pz > div { position: relative; }
+  .foil { position: absolute; inset: -5px -6px; width: calc(100% + 12px); height: calc(100% + 10px); border-radius: 8px; overflow: hidden; }
+  .foil path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .slide.on .foil path { animation: pi-draw .75s cubic-bezier(.4,0,.6,1) var(--at) forwards; }
+  .slide.on .foil { animation: pi-gone .3s ease calc(var(--at) + .7s) forwards; }
+  @keyframes pi-gone { to { opacity: 0; visibility: hidden; } }
+  /* Biases: the faces float up from the bottom, the last one first, and a heart flashes behind the first */
+  .pb .fw { position: relative; width: 100%; isolation: isolate; } .pb ~ .worst { position: relative; z-index: 1; } /* bubbles rise from under the maknae card */
+  .slide.on .pb > div { animation: pi-float 1.2s cubic-bezier(.2,.8,.2,1) var(--at) both; }
+  @keyframes pi-float { from { opacity: 0; translate: 0 28cqh; scale: .6; } 50% { opacity: 1; } }
+  .pb .hb { position: absolute; z-index: -1; inset: -30%; display: grid; place-items: center; color: #FF5CA8; font: 900 calc(var(--hs) * 1px) / 1 sans-serif; font-style: normal; opacity: 0; pointer-events: none; }
+  .slide.on .pb .hb { animation: pi-heart 1.4s ease-out var(--hat) both; }
+  @keyframes pi-heart { 0% { opacity: 0; scale: .3; } 25% { opacity: .95; } 100% { opacity: 0; scale: 1.6; } }
+  /* The first slide: rows of artist names run across behind the numbers */
+  .p0.mq { position: absolute; z-index: -1; inset: -20% -40%; rotate: -12deg; pointer-events: none; display: flex; flex-direction: column; justify-content: center; gap: 6px; opacity: .3; }
+  .p0.mq > div { white-space: nowrap; font: 900 46px/1.05 Unbounded, sans-serif; letter-spacing: -.02em; color: transparent; -webkit-text-stroke: 1.5px var(--fg); }
+  .p0.mq > div:nth-child(3n+2) { color: var(--fg); -webkit-text-stroke: 0; opacity: .5; }
+  .p0.mq span { display: inline-block; }
+  .slide.on .p0.mq > div { animation: pi-run var(--len) linear infinite; } .slide.on .p0.mq > div:nth-child(even) { animation-direction: reverse; }
+  @keyframes pi-run { to { translate: -50% 0; } }
+  .slide.on .stats.p1 > * { animation: rise .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(240ms + var(--si) * 140ms); } /* the tiles come one by one */
   .slide.on .fan.pz > * { animation: pi-deal .6s cubic-bezier(.2,.8,.2,1) both; }
   .slide.on .fan.pz > :nth-child(2) { animation-delay: .1s; } .slide.on .fan.pz > :nth-child(3) { animation-delay: .2s; } .slide.on .fan.pz > :nth-child(4) { animation-delay: .3s; }
   @keyframes pi-deal { from { opacity: 0; translate: 0 140%; } }
@@ -212,17 +232,20 @@
     const box = el('div', 'pc', ...kids); box.style.display = 'contents';
     return { kids: [el('div', 'pm', w), box], extra: hero - 400 };
   };
-  const mvs = (items, view) => { // a fast feed with motion blur that stops on the winner
+  const mvs = (items, view, data) => { // a fast feed with motion blur that stops on the winner
+    const sq = s => (s || '').toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, ''), face = new Map(); // sq is catalog.squash, so a typed 'ive' finds IVE
+    for (const a of data?.artists || []) if (a.img) [sq(a.name), a.key].forEach(k => face.set(k, a.img));
+    const avatar = t => { const img = face.get(sq((t.sub || '').split(',')[0])); return img ? pic(img, '') : (t.sub || t.name)[0]; }; // the first artist of a collab
     const deal = mix(items.slice(1)); deal.splice(deal.length - 2, 0, items[0]);
     const w = deal.length - 3, len = 4300, stop = len + 300, ms = stop + 1500;
     const feed = set(el('div', 'feed', ...deal.map((t, k) => el('div', 'v' + (k === w ? ' win' : ''), el('div', 't', cover(t)),
-      el('div', 'm', el('div', 'a', (t.sub || t.name)[0]), el('div', '', el('b', '', t.name), el('span', '', t.sub)))))), { '--w': w, '--len': len + 'ms' });
+      el('div', 'm', el('div', 'a', avatar(t)), el('div', '', el('b', '', t.name), el('span', '', t.sub)))))), { '--w': w, '--len': len + 'ms' });
     return { kids: [set(intro('pf', ms, feed), { '--stop': stop + 'ms' }), ...view(items)], intro: ms };
   };
   const titles = (items, view) => { // the record leaves its sleeve, lands on the player, the arm drops
     const t = items[0], ms = 4700;
     const deck = el('div', 'deck', el('div', 'disc', cover(t)), el('div', 'sleeve', cover(t)), el('div', 'arm'), el('div', 'base'));
-    return { kids: [full('pv', ms, 'Заглавки года', cap('достаём пластинку…', 200, false, 2400), deck, cap(`${t.name} · ${t.sub}`, 3000, true)), ...view(items)], intro: ms };
+    return { kids: [full('pv', ms, cap('достаём пластинку…', 200, false, 2400), deck, cap(`${t.name} · ${t.sub}`, 3000, true)), ...view(items)], intro: ms };
   };
 
   // --- the other slides, changed after build() ---
@@ -263,20 +286,20 @@
     if (sU) {
       const a = w.artists[0], nicks = Object.keys(w.people), on = a.voters.filter(v => nicks.includes(v)), STEP = 260, t0 = 700, end = t0 + on.length * STEP, ms = end + 1600;
       const chips = mixBy(nicks, x => x).map((n, j) => set(el('span', on.includes(n) ? 'nk on' : 'nk', n), { '--in': 150 + j * 40 + 'ms', '--at': t0 + on.indexOf(n) * STEP + 'ms' }));
-      put(sU, full('pu', ms, 'Объединяет всех', cap(`кто назвал ${a.name}?`, 200, false, end - 200), el('div', 'nks', ...chips),
+      put(sU, full('pu', ms, cap('кого назвали больше всех?', 200, false, end - 200), el('div', 'nks', ...chips),
         el('div', 'ucount', cnt(`from { --n: 0; } to { --n: ${on.length}; }`, t0, on.length * STEP, `steps(${on.length}, jump-start)`), `из ${w.forms} анкет`), cap(`назвали ${a.name}`, end, true)), ms);
     }
 
     // Idol of the year
     const sI = find(slides, 'Айдолка года');
     if (sI) { // a spotlight wanders over nine faces, slower and slower, and stops on the winner
-      const nine = mixBy(w.idols.slice(0, 9), t => t.name), win = nine.indexOf(w.idols[0]), xy = j => [j % 3, Math.floor(j / 3)].map(c => `${(((c + .5) / 3 * 100 + 50) / 2).toFixed(1)}%`); // a face centre in the spot, which is twice as big and starts half a square before
+      const nine = mixBy(w.idols.slice(0, 9), t => t.name), win = nine.indexOf(w.idols[0]), xy = j => [j % 3, Math.floor(j / 3)].map(c => `${((c + .5) / 3 * 100 - 50).toFixed(2)}cqw`); // a face centre from the square's centre
       const path = [4]; for (let k = 0; k < 9; k++) { let j = Math.abs(hash('s' + k)) % 9; if (j === path.at(-1)) j = (j + 4) % 9; path.push(j); } path.push(win);
       const at = [400]; for (let k = 1; k < path.length; k++) at.push(at.at(-1) + 220 * 1.12 ** k);
-      const stop = at.at(-1), total = stop + 200, ms = stop + 1900;
-      const frames = path.map((j, k) => `${pctAt(at[k], total)} { --x: ${xy(j)[0]}; --y: ${xy(j)[1]}; animation-timing-function: ease-in-out; }`).join(' ') + ` 0% { --x: 50%; --y: 50%; } 100% { --x: ${xy(win)[0]}; --y: ${xy(win)[1]}; }`;
+      const stop = at.at(-1), total = stop + 200, lit = stop + 1000, ms = lit + 350;
+      const frames = path.map((j, k) => `${pctAt(at[k], total)} { translate: ${xy(j).join(' ')}; animation-timing-function: ease-in-out; }`).join(' ') + ` 0% { translate: 0 0; } 100% { translate: ${xy(win).join(' ')}; }`;
       const sq = el('div', 'sq', ...nine.map((t, j) => set(el('div', j === win ? 'f win' : 'f', pic(t.img, t.name)), { '--o': `${j % 3 * 50}% ${Math.floor(j / 3) * 50}%` })), set(el('div', 'spot'), { '--anim': keys(frames), '--len': total + 'ms' }));
-      put(sI, set(full('pl', ms, 'Айдолка года', cap('кто же…', 200, false, stop), sq, cap(`${w.idols[0].name} · ${w.idols[0].group || ''}`, stop + 200, true)), { '--stop': stop + 'ms' }), ms);
+      put(sI, set(full('pl', ms, cap('кто же…', 200, false, stop), sq, cap(`${w.idols[0].name} · ${w.idols[0].group || ''}`, stop + 200, true)), { '--stop': stop + 'ms', '--lit': lit + 'ms' }), ms);
     }
 
     // Generations: the score ticks nomination by nomination, the rope follows, then settles on the points
@@ -291,7 +314,7 @@
       fq.push(`${pctAt(end, total)} { --q: ${(50 + (a - b) / (a + b) * 35).toFixed(1)}; }`, `100% { --q: ${p}; }`);
       fa.push(`100% { --n: ${a}; }`); fb.push(`100% { --n: ${b}; }`);
       const sc = (fr) => cnt(fr.join(' '), 0, total, 'steps(1, end)'); // whole jumps, no counting between
-      put(sG, full('pg', ms, 'Битва поколений', el('div', 'sides', el('span', '', '5th gen'), el('span', '', '4th gen')),
+      put(sG, full('pg', ms, el('div', 'sides', el('span', '', '5th gen'), el('span', '', '4th gen')),
         el('div', 'score', sc(fa), el('span', '', ':'), sc(fb)), set(el('div', 'rope', el('i'), el('i')), { '--anim': keys(fq.join(' ')), '--len': total + 'ms' }), el('div', 'tick', ...ticks, cap(`а по баллам ${p}% на ${100 - p}%`, end + 100, true))), ms);
       const k = sG.findIndex(x => x?.classList?.contains('score-line')); if (k >= 0) sG.splice(k, 1); // the intro has shown the score
     }
@@ -326,7 +349,7 @@
       const caps = couples.map((m, k) => cap(`${k + 1}. ${m.pair[0]} ♥ ${m.pair[1]} · ${shared(m)}`, HOT + k * STEP, false, STEP));
       const legend = el('ol', 'leg', ...couples.map((m, k) => set(el('li', '', el('i'), el('span', '', `${m.pair[0]} ♥ ${m.pair[1]}`), el('b', '', shared(m).replace(/ артист\S*/, ''), el('small', '', ` · ${m.score}%`))), { '--c': COL[k], '--at': HOT + k * STEP + 350 + 'ms' })));
       const box = el('div', 'pi full pn stay', el('p', 'kicker', 'Мэтчи года'), cap(`${links.length} связей, чем ярче нить, тем ближе вкусы`, 200, false, HOT - 200), el('div', 'sq', s, ...whos, ...scs), legend, ...caps, cap('Топ парочки', ms - 300, true));
-      sM.splice(2, Infinity, box); sM.extra = Math.max(0, ms - 3000); // the animation is the whole slide and its last frame stays
+      sM.splice(0, Infinity, box); sM.extra = Math.max(0, ms - 3000); // the animation is the whole slide and its last frame stays
     }
 
     // Rings: a slot reel spins in each ring and stops on the winner, ring by ring
@@ -345,15 +368,37 @@
     const sO = find(slides, 'Свой вкус');
     if (sO) {
       const t1 = Object.entries(w.people).filter(([, x]) => x.answers >= 10).map(([nick, x]) => ({ nick, all: x.answers, own: x.own.length, p: pct(x.own.length, x.answers) })).sort((a, b) => b.p - a.p)[0];
-      const own = new Set(mixBy([...Array(t1.all).keys()], k => 'o' + k).slice(0, t1.own)), order = mixBy([...Array(t1.all).keys()], k => 'd' + k), END = 2900, ms = END + 2200;
+      const own = new Set(mixBy([...Array(t1.all).keys()], k => 'o' + k).slice(0, t1.own)), order = mixBy([...Array(t1.all).keys()], k => 'd' + k), END = 2900, ms = END + 2600;
       const dots = [...Array(t1.all).keys()].map(k => set(el('i', own.has(k) ? 'own' : ''), { '--in': 200 + k * 12 + 'ms', '--at': (own.has(k) ? END : 1100 + order.indexOf(k) / t1.all * 1600) + 'ms' }));
-      put(sO, full('po', ms, 'Свой вкус', cap(`${plural(t1.all, 'весь', 'все', 'все')} ${t1.all} ${plural(t1.all, 'ответ', 'ответа', 'ответов')} ${t1.nick}`, 200, false, END - 300), el('div', 'dots', ...dots),
-        el('div', 'ucount', cnt(`from { --n: 0; } to { --n: ${t1.p}; }`, END, 900, 'cubic-bezier(.2,.7,.2,1)'), `${t1.own} своих, у других таких нет`)), ms);
+      put(sO, full('po', ms, cap(`${t1.all} ${plural(t1.all, 'ответ', 'ответа', 'ответов')} одного человека…`, 200, false, END - 300), el('div', 'dots', ...dots),
+        el('div', 'ucount', cnt(`from { --n: 0; } to { --n: ${t1.p}; }`, END, 900, 'cubic-bezier(.2,.7,.2,1)'), `${t1.own} своих, у других таких нет`), cap(`это ${t1.nick}`, END + 1000, true)), ms);
     }
 
-    // Summary: stamps and dealt faces
+    // Summary: dealt faces, then each winner is scratched off a foil, one by one
     const sZ = find(slides, 'Итог года');
     for (const k of sZ || []) if (k?.classList?.contains('card') || k?.classList?.contains('fan')) k.classList.add('pz');
+    const card = sZ?.find(k => k?.classList?.contains('card'));
+    if (card) [...card.children].forEach((d, j) => { const id = 'foil' + j, at = 900 + j * 380 + 'ms';
+      // a zigzag of a wide stroke, drawn by its dash, cuts the foil away
+      const m = svg('mask', { id }); m.append(svg('rect', { width: 100, height: 100, fill: '#fff' }), svg('path', { d: 'M-8 6 L108 16 L-8 30 L108 42 L-8 56 L108 68 L-8 82 L108 94 L-8 106', pathLength: 1, fill: 'none', stroke: '#000', 'stroke-width': 22, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+      const g = svg('linearGradient', { id: id + 'g', x1: 0, y1: 0, x2: 1, y2: 1 }); [['0', '#D9DDE3'], ['.45', '#F7F8FA'], ['.55', '#B9BFC9'], ['1', '#E6E9EE']].forEach(([o, c]) => g.append(svg('stop', { offset: o, 'stop-color': c })));
+      const f = svg('svg', { class: 'foil', viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' }), defs = svg('defs', {}); defs.append(m, g);
+      f.append(defs, svg('rect', { width: 100, height: 100, fill: `url(#${id}g)`, mask: `url(#${id})` })); set(f, { '--at': at }); set(d, { '--at': at }); d.append(f); });
+
+    // Biases: the faces float up, the last place first, then a heart behind the first
+    const sB = find(slides, 'Мои девочки'), box = sB?.find(k => k?.classList?.contains('bubbles'));
+    if (box) { const kids = [...box.children], n = kids.length; box.classList.add('pb');
+      kids.forEach((d, j) => { const face = d.querySelector('.face'), fw = el('div', 'fw'); face.replaceWith(fw); fw.append(face); // fw holds the heart behind the face
+        set(d, { '--at': 300 + (n - 1 - j) * 320 + 'ms' }); });
+      kids[0].querySelector('.fw').prepend(set(el('i', 'hb', '♥'), { '--hat': 300 + (n - 1) * 320 + 700 + 'ms', '--hs': 180 }));
+      sB.extra = 1500; }
+
+    // The first slide: rows of artist names run behind the numbers, the tiles rise one by one
+    const s0 = find(slides, 'kpopmaxxing wrapped');
+    if (s0) { const names = w.artists.slice(0, 40).map(a => a.name);
+      const rowsEl = el('div', 'p0 mq', ...[0, 1, 2, 3, 4, 5, 6].map(k => { const line = mixBy(names, x => x + k).join(' · ') + ' · ';
+        return set(el('div', '', el('span', '', line), el('span', '', line)), { '--len': 60 + k * 7 + 's' }); }));
+      rowsEl.setAttribute('aria-hidden', 'true'); s0.unshift(rowsEl); const st = s0.find(k => k?.classList?.contains('stats')); st?.classList.add('p1'); [...st?.children || []].forEach((c, k) => c.style.setProperty('--si', k + 1)); }
   };
   const th = (src, name) => { const p = pic(src, name); p.classList.add('th'); return p; };
 
