@@ -32,6 +32,7 @@ const GEN = g => g ? h('span', 'gen g' + g, GENS(g)) : null;
 
 let activeVoter = null, activeGen = '0', curIdx = 0;
 let sections = [], navBtns = [], cardToSection = new Map(), bannerEl, emptyEl, profileEl, profiles = new Map();
+let ownCards = []; // [card id, build(nick)] for the cards that change with the picked participant
 
 // Two views of the same lists: a table with who voted, or a podium of the top three with the rest below
 const viewBox = document.getElementById('view');
@@ -180,14 +181,11 @@ function charts(w) {
 function showSection(i, { scroll = true, updateHash = true } = {}) {
   if (i < 0 || i >= sections.length) return;
   curIdx = i;
-  const filtering = !!(q.value.trim() || activeVoter);
-  if (filtering) {
-    q.value = '';
-    activeVoter = null;
-  }
-  applyFilters();
+  const filtering = !!(q.value.trim() || activeVoter); // a filter shows every section with a match, so the nav jumps to the section and keeps the filter
+  if (!filtering) applyFilters();
   if (scroll) {
-    if (app.getBoundingClientRect().top < 76) window.scrollTo({ top: 0, behavior: scrollBehavior() });
+    if (filtering) sections[i].scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+    else if (app.getBoundingClientRect().top < 76) window.scrollTo({ top: 0, behavior: scrollBehavior() });
   }
   if (updateHash && sections[i]) {
     history.replaceState(null, '', '#' + sections[i].id);
@@ -269,6 +267,7 @@ function applyFilters() {
       g.hidden = !hasVisible;
     }
     if (!g.hidden) visibleGroups++;
+    navBtns[idx].disabled = filtering && g.hidden; // nothing of this participant or search there
     const pager = g.querySelector('.pager');
     if (pager) pager.hidden = filtering;
   });
@@ -278,6 +277,7 @@ function applyFilters() {
 
 function setVoter(nick) {
   activeVoter = nick || null;
+  for (const [id, make] of ownCards) document.getElementById(id)?.replaceWith(make(activeVoter));
   applyFilters();
   if (activeVoter && app.getBoundingClientRect().top < 76) window.scrollTo({ top: 0, behavior: scrollBehavior() });
 }
@@ -362,9 +362,15 @@ function render(w) {
     rawGroups.push({ id, title, subtitle, cards, isOv });
   };
 
-  const arts = card('artists', 'Группы и артисты', 'Баллы за все упоминания в номинациях про артистов. Айдолка засчитывается своей группе.',
-    w.artists.map(a => ({ name: a.name, sub: a.agency || '', img: a.img, gen: a.gen, v: a.points, small: `${a.people} чел. · ${a.votes} упом.`, chips: a.cats, voters: a.voters })),
+  // With a participant picked, artists and idols show that participant's own points and nominations, in their own order
+  const mine = (list, v) => v ? list.filter(a => a.by?.[v]).map(a => ({ ...a, own: a.by[v] })).sort((a, b) => b.own[0] - a.own[0]) : list;
+  const arts = v => card('artists', 'Группы и артисты', v ? `Баллы, которые дал(а) ${v}, и в каких номинациях. Без фильтра здесь общие баллы.` : 'Баллы за все упоминания в номинациях про артистов. Айдолка засчитывается своей группе.',
+    mine(w.artists, v).map(a => ({ name: a.name, sub: a.agency || '', img: a.img, gen: a.gen, v: a.own ? a.own[0] : a.points, small: a.own ? `из ${a.points} у всех` : `${a.people} чел. · ${a.votes} упом.`, chips: a.own ? a.own[1] : a.cats, voters: a.voters })),
     { wide: true, unit: ' б.', voterAware: true });
+  const idols = v => card('idols', 'Айдолки', v ? `Баллы, которые дал(а) ${v}, и в каких номинациях. Без фильтра здесь общие баллы.` : 'Баллы из номинаций про одну айдолку: самая-самая, звания, скиллы, биаски. Только те, кто есть в базе.',
+    mine(w.idols, v).map(a => ({ name: a.name, sub: a.group, img: a.img, v: a.own ? a.own[0] : a.points, small: a.own ? `из ${a.points} у всех` : `${a.voters.length} чел. · ${a.votes} гол.`, chips: a.own ? a.own[1] : a.cats, voters: a.voters })),
+    { voterAware: true, unit: ' б.' });
+  ownCards = [['artists', arts], ['idols', idols]];
 
   const g = Object.fromEntries(w.generations.map(x => [x.gen, x])), g5 = g[5] || { points: 0, artists: 0 }, g4 = g[4] || { points: 0, artists: 0 };
   const vs = (x, label, win) => h('div', win ? 'win' : '', h('span', '', label), h('b', '', `${x.points} б.`), h('span', '', `${x.artists} ${plural(x.artists, 'группа', 'группы', 'групп')} · ${x.artists ? Math.round(x.points / x.artists) : 0} на группу`));
@@ -372,10 +378,8 @@ function render(w) {
   const ovCharts = charts(w);
   addGroup('overview', 'Обзор', 'Общая картина по поколениям, агентствам и согласию', ovCharts, true);
   addGroup('common', 'Общее', 'Сводные рейтинги артистов, айдолок, поколений, агентств и мэтчей', [
-    arts,
-    card('idols', 'Айдолки', 'Баллы из номинаций про одну айдолку: самая-самая, звания, скиллы, биаски. Только те, кто есть в базе.',
-      w.idols.map(a => ({ name: a.name, sub: a.group, img: a.img, v: a.points, small: `${a.voters.length} чел. · ${a.votes} гол.`, chips: a.cats, voters: a.voters })),
-      { voterAware: true, unit: ' б.' }),
+    arts(null),
+    idols(null),
     card('gens', 'Поколения', 'Баллы всех групп поколения, вместе и в среднем на группу.', w.generations.map(x => ({ name: GENS(x.gen), v: x.points, small: `${x.artists} гр. · ${Math.round(x.points / x.artists)} на группу`, chips: x.list })),
       { unit: ' б.', before: h('div', 'vs', vs(g5, '5th gen', g5.points >= g4.points), vs(g4, '4th gen', g4.points > g5.points)) }),
     card('agencies', 'Агентства', 'Баллы за группы и артистов по их агентствам.', w.agencies.map(x => ({ name: x.name, img: x.img, v: x.points, small: `${x.artists} гр.`, chips: x.list })), { unit: ' б.' }),

@@ -58,6 +58,11 @@ class Wrapped(unittest.TestCase):
         self.assertEqual((a['aespa']['gen'], a['aespa']['agency'], a['IVE']['gen']), (4, 'SM Entertainment', 4))
         self.assertEqual(self.w['matches'], [])  # @a and @b share aespa and IVE only, a pair needs 3 shared artists
 
+    def test_each_participant_share_sums_to_points(self):  # the details page shows one participant's share
+        for x in self.w['artists'] + self.w['idols']:
+            self.assertEqual(sum(p for p, _ in x['by'].values()), x['points'], x['name'])
+            self.assertEqual(set(x['by']), set(x['voters']), x['name'])
+
     def test_notes_idols_and_holdings(self):
         self.assertEqual(self.nom['flop']['top'][0]['notes'], [['@b', 'мало промо']])
         self.assertNotIn('notes', self.nom['albums']['top'][0])
