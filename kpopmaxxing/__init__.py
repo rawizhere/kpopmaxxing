@@ -17,14 +17,15 @@ Questionnaires have no accounts. The random form id in /a/<id> is the key, and a
   GET  /api/forms                              returns all non-excluded questionnaires with an author once results are published.
   GET  /api/forms/<id>                         returns {state, images: {slot: pub}}. A new picture gets a new pub.
   PUT  /api/forms/<id>                         takes {theme, texts, slots}, the answers and picture positions.
-  DELETE /api/forms/<id>                       deletes the questionnaire with its pictures.
+  DELETE /api/forms/<id>                       deletes the questionnaire with its pictures. They move to deleted_forms and deleted_images.
   PUT|GET|DELETE /api/forms/<id>/img/<slot>    stores, returns or deletes one picture. PUT takes the bytes, or {src} for a cover or photo.
                                                GET with ?v=<pub> is cached for good.
   GET  /api/wrapped, /api/wrapped/img/<pub>    return the community results once published: every answer with its voters.
 
 The admin API exists only when ADMIN_TOKEN is set. The token in the url works as the password.
-  GET  /api/admin/<token>/forms                returns every questionnaire with its answers.
+  GET  /api/admin/<token>/forms                returns every questionnaire with its answers. A deleted one comes with deleted: <time>.
   POST /api/admin/<token>/forms/<id>           takes {excluded: bool} and keeps a duplicate or junk form out of wrapped.
+  POST /api/admin/<token>/forms/<id>/restore   brings back a deleted questionnaire with its pictures.
   GET  /api/admin/<token>/wrapped, .../img/<pub>   return the wrapped preview at any time.
   Form writes with the X-Admin: <token> header work after the deadline too, for the admin's editor at /admin/<token>/a/<id>.
   POST /api/admin/<token>/publish              takes {published: bool} and opens or hides the results. Only after the deadline.

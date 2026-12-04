@@ -230,6 +230,42 @@ class Versions(unittest.TestCase):
             stop()
             with forms.forms_db() as c2: c2.execute('DELETE FROM forms WHERE id = ?', ('v' * 24,))
 
+    def test_deleted_form_is_kept_aside_and_restored(self):  # a mistaken «Начать новую» once wiped a filled form for good
+        import http.client
+        import unittest.mock
+        port, stop = start_server()
+        fid, tok = 'k' * 24, 't' * 20
+        c, path, admin = http.client.HTTPConnection('127.0.0.1', port), '/api/forms/' + fid, '/api/admin/' + tok + '/forms'
+        def call(method, url):
+            c.request(method, url); r = c.getresponse(); return r.status, r.read()
+        try:
+            form(fid, {'avatar-cap': '@k'})
+            c.request('PUT', path + '/img/idol-img', body=b'GIF89a', headers={'Content-Type': 'image/gif'}); c.getresponse().read()
+            self.assertEqual(call('DELETE', path)[0], 200)
+            self.assertEqual(call('GET', path)[0], 404)
+            with forms.forms_db() as c2:
+                self.assertEqual(c2.execute('SELECT slot, data FROM deleted_images WHERE form = ?', (fid,)).fetchall(), [('idol-img', b'GIF89a')])
+                self.assertIsNone(c2.execute('SELECT 1 FROM images WHERE form = ?', (fid,)).fetchone())
+            self.assertNotIn(fid, [f['id'] for f in forms.public_forms()])
+            with unittest.mock.patch.object(settings, 'ADMIN_TOKEN', tok):
+                listed = {f['id']: f for f in json.loads(call('GET', admin)[1])}
+                self.assertTrue(listed[fid]['deleted'])
+                self.assertEqual((listed[fid]['texts']['avatar-cap'], listed[fid]['images']), ('@k', 1))
+                self.assertEqual(call('POST', admin + '/' + fid + '/restore')[0], 200)
+                self.assertEqual(call('POST', admin + '/' + fid + '/restore')[0], 404)  # nothing left to restore
+            status, body = call('GET', path)
+            self.assertEqual((status, json.loads(body)['state']['texts']['avatar-cap']), (200, '@k'))
+            self.assertEqual(call('GET', path + '/img/idol-img')[1], b'GIF89a')
+            c.close()
+            with forms.forms_db() as c2:
+                self.assertEqual([w for w, in c2.execute('SELECT what FROM log WHERE form = ? ORDER BY ts', (fid,)) if w in ('delete', 'restore')], ['delete', 'restore'])
+                self.assertIsNone(c2.execute('SELECT 1 FROM deleted_forms WHERE id = ?', (fid,)).fetchone())
+        finally:
+            stop()
+            with forms.forms_db() as c2:
+                for t, key in (('deleted_images', 'form'), ('deleted_forms', 'id'), ('images', 'form'), ('forms', 'id'), ('log', 'form')):
+                    c2.execute(f'DELETE FROM {t} WHERE {key} = ?', (fid,))
+
     def test_image_auto_slots_and_version_guard(self):
         import http.client
         port, stop = start_server()

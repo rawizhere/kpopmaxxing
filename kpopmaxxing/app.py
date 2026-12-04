@@ -201,8 +201,10 @@ async def api_form(request):
                     'auto': [s for s, _, src in img_rows if src is not None],
                     'version': version(row[0]),
                 })
-            c.execute('DELETE FROM images WHERE form = ?', (fid,))
-            c.execute('DELETE FROM forms WHERE id = ?', (fid,))
+            for t, key in (('images', 'form'), ('forms', 'id')):
+                c.execute(f'DELETE FROM deleted_{t} WHERE {key} = ?', (fid,))  # a form restored and deleted again keeps only its last copy
+                c.execute(f'INSERT INTO deleted_{t} SELECT * FROM {t} WHERE {key} = ?', (fid,))
+                c.execute(f'DELETE FROM {t} WHERE {key} = ?', (fid,))
             log(c, fid, request, 'delete')
             stale(c)
             return _json({'ok': True})
@@ -271,7 +273,7 @@ async def api_form_img(request):
 # --- admin endpoints ---
 def api_admin_forms(request):
     if not is_admin(request.path_params['tok']): return _err(404)
-    return _json(admin_forms())
+    return _json(admin_forms() + admin_forms(gone=True))
 
 def api_admin_wrapped(request):
     tok = request.path_params['tok']
@@ -290,6 +292,19 @@ async def api_admin_exclude(request):
         stale()
         return _json({'ok': True}) if n else _err(404)
     return await anyio.to_thread.run_sync(_update)
+
+def api_admin_restore(request):  # moves a deleted form and its pictures back
+    tok, fid = request.path_params['tok'], request.path_params['fid']
+    if not is_admin(tok) or not FORM_ID.fullmatch(fid): return _err(404)
+    with forms_db() as c:
+        if not c.execute('SELECT 1 FROM deleted_forms WHERE id = ?', (fid,)).fetchone(): return _err(404)
+        if c.execute('SELECT 1 FROM forms WHERE id = ?', (fid,)).fetchone(): return _err(409)
+        for t, key in (('forms', 'id'), ('images', 'form')):
+            c.execute(f'INSERT INTO {t} SELECT * FROM deleted_{t} WHERE {key} = ?', (fid,))
+            c.execute(f'DELETE FROM deleted_{t} WHERE {key} = ?', (fid,))
+        log(c, fid, 'admin', 'restore')
+        stale(c)
+    return _json({'ok': True})
 
 async def api_admin_publish(request):
     if not is_admin(request.path_params['tok']): return _err(404)
@@ -376,6 +391,7 @@ app = Starlette(
         Route('/api/wrapped/img/{pub}', api_wrapped_img, methods=['GET']),
         Route('/api/admin/{tok}/forms', api_admin_forms, methods=['GET']),
         Route('/api/admin/{tok}/forms/{fid}', api_admin_exclude, methods=['POST']),
+        Route('/api/admin/{tok}/forms/{fid}/restore', api_admin_restore, methods=['POST']),
         Route('/api/admin/{tok}/wrapped', api_admin_wrapped, methods=['GET']),
         Route('/api/admin/{tok}/wrapped/img/{pub}', api_wrapped_img, methods=['GET']),
         Route('/api/admin/{tok}/publish', api_admin_publish, methods=['POST']),
