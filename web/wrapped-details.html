@@ -46,6 +46,7 @@
   .nav-list, .voters-bar { display: flex; flex-direction: column; gap: 1px; }
   .cat, .vpill { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 30px; padding: 3px 10px; border-left: 2px solid transparent; color: var(--muted); font-size: 0.875rem; font-weight: 600; }
   .cat:hover, .vpill:hover { color: var(--text); }
+  .cat:disabled { opacity: .35; cursor: default; }
   .cat.on, .vpill[aria-pressed="true"] { color: var(--text); border-left-color: var(--pink); background: var(--panel); }
   .cat b { font-size: 0.75rem; color: var(--faint); width: 18px; flex: none; }
   .cat span, .vpill span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -63,7 +64,7 @@
   .profile b { color: var(--text); font-size: 1rem; margin-right: 4px; } .profile > div { display: flex; align-items: baseline; gap: 4px; }
   .profile .vchip { color: var(--text); }
 
-  .group { display: flex; flex-direction: column; gap: 24px; outline: none; }
+  .group { display: flex; flex-direction: column; gap: 24px; outline: none; scroll-margin-top: 80px; }
   .cat-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
   .cat-head b { font-size: 0.8125rem; color: var(--faint); }
   .cat-head h2 { margin: 0; font: 600 clamp(1.25rem, 2vw, 1.5rem)/1.15 Unbounded, sans-serif; }
@@ -112,6 +113,7 @@
   .chips .more-n { color: var(--muted); }
   .r:not(.open) .chips:not(.voters) > :nth-child(n+7):not(.more-n), .r.open .more-n { display: none; }
   body.view-podium.hide-voters:not(.voter-filter) .r:not(.open) .chips.voters { display: none; }
+  .view-table #toggle-voters { display: none; } /* the table always shows who voted */
 
   /* Podium: the first three are cards with a cover, the rest a two-column list; who voted opens on a tap */
   .view-podium .rows { grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 32px; }
