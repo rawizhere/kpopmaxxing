@@ -28,9 +28,9 @@ def wrapped(img_base='/api/wrapped/img/'):
     """Community results, after the nmeovv.github.io results of last year. Excluded forms and forms with no author do not count.
     Points: a ranked list of N gives 100 for the 1st place down to about 50 for the last (100 - 50 * place // N), a single answer gives 100.
     The top sorts by points, then votes, then the better places. Artists, idols, generations and agencies sum the points of every mention, each scaled by its nomination's PRICE, and put a pick of one person after the shared ones. pts: an artist's points per nomination. Loss, shame and flop of the year do not count for artists and matches.
-    nominations: every answer with points, votes and voters. A voter is [nick, place], the nick is the public name on the poster.
+    nominations: every answer with points, votes and voters, and the generation of the artist it names. A voter is [nick, place], the nick is the public name on the poster.
     An answer with notes under the picture carries them as notes: [[nick, note]].
-    idols: idols with a known group, as {name, group, born, height, mbti, country, ...}, summed over the nominations about one idol. Their answers carry stage and group. by: each nick's [points, [[nomination, answers]]] for her, and the same for artists.
+    idols: idols with a known group, as {name, group, gen, born, height, mbti, country, ...}, summed over the nominations about one idol. Their answers carry stage and group. by: each nick's [points, [[nomination, answers]]] for her, and the same for artists.
     people: nick -> {answers, own: [[nomination id, answer]] nobody else gave, noms: nominations filled, fav: [artist, answers about her]}.
     artists: groups and soloists across all nominations about artists (a member counts for her group), with generation and agency.
     generations, agencies: those artists summed up. matches: pairs with 3+ shared artists, scored by the share of the artists and answers they have in common."""
@@ -112,7 +112,7 @@ def wrapped(img_base='/api/wrapped/img/'):
                 pts = score[key]
                 shown = spell[key].most_common(1)[0][0]
                 entry = {'artist': shown[0], 'name': shown[1]} if is_track else {'name': shown}
-                if is_track and (g := groups_in(shown[0])): entry['gen'] = g[0]['gen']
+                if about_artist and (g := groups_in(shown[0] if is_track else shown)): entry['gen'] = g[0]['gen']  # an idol 'Karina (aespa)' takes her group's
                 pic = img.get(key) and img_base + img[key]
                 if not pic and not is_track:
                     pic = logo(shown) if n['id'].startswith('agency') else photo_for(shown) if about_artist else None
@@ -127,7 +127,7 @@ def wrapped(img_base='/api/wrapped/img/'):
         if nm['id'] not in about_idol: continue
         for t in nm['top']:
             if 'group' not in t: continue  # only known idols, the group members and soloists in kpop.db. An unknown bare name may be anyone.
-            x = idols.setdefault(t['name'], {'name': t['stage'], 'group': t['group'], 'votes': 0, 'points': 0, 'img': None, 'voters': set(), 'cats': [], 'by': collections.defaultdict(lambda: [0, collections.Counter()])})
+            x = idols.setdefault(t['name'], {'name': t['stage'], 'group': t['group'], 'gen': t.get('gen'), 'votes': 0, 'points': 0, 'img': None, 'voters': set(), 'cats': [], 'by': collections.defaultdict(lambda: [0, collections.Counter()])})
             x['votes'] += t['votes']; x['img'] = x['img'] or t['img']; x['voters'].update(v[0] for v in t['voters']); x['cats'].append([nm['title'], t['votes']])
             for nick, place in t['voters']:
                 worth = round(place_points(place - 1, slots[nm['id']]) * PRICE.get(nm['id'], 0) / 100)

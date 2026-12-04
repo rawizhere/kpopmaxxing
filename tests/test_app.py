@@ -56,6 +56,8 @@ class Wrapped(unittest.TestCase):
     def test_artists_have_generation_and_agency(self):
         a = {a['name']: a for a in self.w['artists']}
         self.assertEqual((a['aespa']['gen'], a['aespa']['agency'], a['IVE']['gen']), (4, 'SM Entertainment', 4))
+        self.assertEqual((self.nom['idol']['top'][0]['gen'], self.nom['flop']['top'][0]['gen']), (4, 4))  # the details page filters every artist list by generation
+        self.assertNotIn('gen', self.nom['agency-worst']['top'][0])
         self.assertEqual(self.w['matches'], [])  # @a and @b share aespa and IVE only, a pair needs 3 shared artists
 
     def test_each_participant_share_sums_to_points(self):  # the details page shows one participant's share

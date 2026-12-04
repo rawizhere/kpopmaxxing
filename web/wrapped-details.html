@@ -18,13 +18,13 @@
   .num, .r .v, .r .n { font-variant-numeric: tabular-nums; }
 
   .top { position: sticky; top: 0; z-index: 20; background: rgba(15,13,19,.94); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 24px; max-width: 1320px; margin: 0 auto; }
+  header { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px 14px; padding: 8px 24px; max-width: 1320px; margin: 0 auto; }
   header h1 { margin: 0; margin-right: auto; font: 600 1rem Unbounded, sans-serif; white-space: nowrap; }
   header .logo { font: inherit; text-decoration: none; }
   header em { font-style: normal; color: var(--pink); }
   header a:not(.logo) { font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; font-size: 0.875rem; }
   header a:not(.logo):hover { color: var(--text); }
-  .search-box { width: min(260px, 40vw); }
+  .search-box { flex: 0 1 260px; min-width: 120px; }
   .search { min-height: 34px; width: 100%; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: 500 0.875rem Manrope, sans-serif; }
   @media (pointer: coarse) { .search { font-size: 1rem; } }
   .search:focus { outline: 2px solid var(--pink); border-color: transparent; }
@@ -108,12 +108,11 @@
   .vchip { cursor: pointer; }
   .vchip:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
   .vchip.me { color: var(--pink2); }
-  .chips .vchip { overflow: hidden; text-overflow: ellipsis; display: inline-block; }
+  .vchip > span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .vchip b, .chip-tag b { color: var(--faint); font-weight: 600; }
   .chips .more-n { color: var(--muted); }
   .r:not(.open) .chips:not(.voters) > :nth-child(n+7):not(.more-n), .r.open .more-n { display: none; }
   body.view-podium.hide-voters:not(.voter-filter) .r:not(.open) .chips.voters { display: none; }
-  .view-table #toggle-voters { display: none; } /* the table always shows who voted */
 
   /* Podium: the first three are cards with a cover, the rest a two-column list; who voted opens on a tap */
   .view-podium .rows { grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 32px; }
@@ -204,6 +203,10 @@
 
   /* On tablets and phones the sidebar turns into one strip of sections and one of participants */
   @media (max-width: 900px) {
+    header { flex-wrap: wrap; }
+    header::after { content: ''; order: 3; flex-basis: 100%; } /* links stay by the logo, the search and the view go to a row of their own */
+    .search-box { flex: 1 1 10rem; order: 4; min-width: 0; }
+    .seg, .toggle-btn { order: 5; }
     .layout { flex-direction: column; padding: 8px 16px calc(32px + var(--pl-h, 0px)); gap: 12px; }
     .side { position: static; width: 100%; flex: none; max-height: none; overflow: visible; gap: 4px; }
     .side-label { display: none; }
@@ -222,14 +225,12 @@
     .view-podium .r, .view-podium .r.pod { grid-column: auto; }
     .view-podium .r.pod { margin-bottom: 6px; padding: 10px; grid-template-columns: 3rem minmax(0, 1fr) auto; }
     .view-podium .r.pod > img, .view-podium .r.pod > .ph { width: 3rem; height: 3rem; }
-    .view-podium .r.pod:first-child { grid-template-columns: 4.5rem minmax(0, 1fr) auto; }
-    .view-podium .r.pod:first-child > img, .view-podium .r.pod:first-child > .ph { width: 4.5rem; height: 4.5rem; }
+    .view-podium .r.pod1 { grid-template-columns: 4.5rem minmax(0, 1fr) auto; }
+    .view-podium .r.pod1 > img, .view-podium .r.pod1 > .ph { width: 4.5rem; height: 4.5rem; }
   }
   @media (max-width: 640px) {
     header { padding: 8px 16px; gap: 8px 10px; }
     header h1 { font-size: 0.875rem; }
-    .search-box { width: auto; flex: 1 1 10rem; order: 4; min-width: 0; }
-    .seg, .toggle-btn { order: 5; }
     .chips { grid-column: 1 / -1; }
     .r .v { grid-row: 1; }
     .r .v small { display: none; }
