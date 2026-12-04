@@ -63,6 +63,13 @@ class Wrapped(unittest.TestCase):
             self.assertEqual(sum(p for p, _ in x['by'].values()), x['points'], x['name'])
             self.assertEqual(set(x['by']), set(x['voters']), x['name'])
 
+    def test_price_covers_every_scoring_nomination(self):
+        from kpopmaxxing.wrapped import PRICE
+        ids = {n['id'] for c in catalog.CATEGORIES['categories'] for n in c['nominations']}
+        self.assertLessEqual(set(PRICE), ids)
+        a = {a['name'].lower(): a for a in self.w['artists']}
+        self.assertEqual(sum(a['aespa']['pts'].values()), a['aespa']['points'])
+
     def test_notes_idols_and_holdings(self):
         self.assertEqual(self.nom['flop']['top'][0]['notes'], [['@b', 'мало промо']])
         self.assertNotIn('notes', self.nom['albums']['top'][0])
