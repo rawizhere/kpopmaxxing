@@ -91,11 +91,12 @@
   @media (prefers-reduced-motion: no-preference) {
     .slide.on::before { animation: drift 16s ease-in-out infinite alternate; }
     .slide.on::after { animation: turn 24s ease-in-out infinite alternate; }
-    .slide.on .rise { animation: rise .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--d, 0) * 120ms); }
-    .slide.on :is(.rows, .gen-col, .box) > * { animation: enter .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--d, 0) * 120ms + var(--si) * 70ms); }
+    .slide.on .rise { animation: rise .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--intro, 0ms) + var(--d, 0) * 120ms); }
+    .slide.on .rise:is(.kicker, .big) { animation-delay: calc(var(--d, 0) * 120ms); } /* the heading does not wait for an intro */
+    .slide.on :is(.rows, .gen-col, .box) > * { animation: enter .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--intro, 0ms) + var(--d, 0) * 120ms + var(--si) * 70ms); }
     .slide.on .board > * { animation: flip .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(200ms + var(--si) * 90ms); }
     .slide.on .card > * { animation: rise .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(300ms + var(--si) * 110ms); }
-    .slide.on .bar i, .slide.on .tug { animation: wipe 1s cubic-bezier(.3,.7,.2,1) both; animation-delay: calc(var(--d, 0) * 120ms + 250ms); }
+    .slide.on .bar i, .slide.on .tug { animation: wipe 1s cubic-bezier(.3,.7,.2,1) both; animation-delay: calc(var(--intro, 0ms) + var(--d, 0) * 120ms + 250ms); }
     .slide.on .ring { animation: fill 1.2s cubic-bezier(.3,.7,.2,1) both; animation-delay: calc(var(--d, 0) * 120ms + 200ms); }
     .slide.on .step .block { animation: grow .7s cubic-bezier(.2,.8,.2,1) both; } /* bronze, silver, then gold */
     .slide.on .s3 .block { animation-delay: .4s; } .slide.on .s2 .block { animation-delay: .65s; } .slide.on .s1 .block { animation-delay: .9s; }
@@ -177,6 +178,7 @@
 <body>
 <main id="app"><p class="closed">Считаем голоса…</p></main>
 <script src="/report.js"></script>
+<script src="/wrapped-reveals.js"></script>
 <script src="/wrapped.js"></script>
 <script src="/player.js"></script>
 </body>
