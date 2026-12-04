@@ -258,12 +258,12 @@
     // so there are about 8 calm steps: the bars move, then hold. 15 artists race for the 8 visible places.
     const sA = find(slides, 'Артист года');
     if (sA) {
-      const pool = w.artists.slice(0, 15), VIS = 8, votesIn = t => pool.reduce((x, a) => x + (a.cats.find(c => c[0] === t)?.[1] || 0), 0);
+      const pool = w.artists.slice(0, 15), VIS = 8, votesIn = t => pool.reduce((x, a) => x + (a.pts[t] || 0), 0);
       const sorted = [...new Set(w.nominations.map(n => n.title))].filter(votesIn).sort((a, b) => votesIn(a) - votesIn(b));
       const mass = sorted.reduce((x, t) => x + votesIn(t), 0), steps = [[]]; let acc = 0;
       for (const t of sorted) { steps.at(-1).push(t); acc += votesIn(t); if (acc >= mass * steps.length / 10 && steps.length < 10) steps.push([]); } // about equal votes per step
       if (!steps.at(-1).length) steps.pop();
-      const share = (a, ts) => { const all = a.cats.reduce((x, [, v]) => x + v, 0) || 1; return ts.reduce((x, t) => x + (a.cats.find(c => c[0] === t)?.[1] || 0), 0) * a.points / all; };
+      const share = (a, ts) => ts.reduce((x, t) => x + (a.pts[t] || 0), 0);
       const cum = pool.map(a => { let s = 0; return steps.map(ts => (s += share(a, ts))); });
       const ST = 900, MOVE = .6, T0 = 300, total = T0 + steps.length * ST + 300;
       const place = k => { const o = pool.map((_, i) => i).sort((a, b) => cum[b][k] - cum[a][k] || a - b); return i => Math.min(o.indexOf(i), VIS); }; // everyone past the 8th waits in the 9th slot, under the edge
