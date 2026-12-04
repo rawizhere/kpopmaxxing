@@ -69,11 +69,12 @@
   /* Live background: light and shade drift over the slide colour, topographic lines turn slowly. Both stay under the content. */
   /* isolation keeps the layers above the slide colour. The slide then sits over the tap zones, so taps pass through it to them, except on the buttons. */
   .slide { isolation: isolate; z-index: 5; pointer-events: none; } .end { pointer-events: auto; }
-  .slide::before, .slide::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
-  .slide::before { inset: -30%; mix-blend-mode: soft-light; background: radial-gradient(closest-side at 32% 30%, rgba(255,255,255,.85), transparent), radial-gradient(closest-side at 70% 72%, rgba(0,0,0,.7), transparent); }
-  .slide::after { inset: -40%; background: repeating-radial-gradient(ellipse 60% 45% at 62% 38%, transparent 0 22px, color-mix(in srgb, var(--fg, #fff) 10%, transparent) 22px 23.5px);
+  /* A full-screen intro (.pi.full) covers the slide, so it gets the same layers: they start with the slide and match it under the fade */
+  .slide::before, .slide::after, .pi.full::before, .pi.full::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
+  .slide::before, .pi.full::before { inset: -30%; mix-blend-mode: soft-light; background: radial-gradient(closest-side at 32% 30%, rgba(255,255,255,.85), transparent), radial-gradient(closest-side at 70% 72%, rgba(0,0,0,.7), transparent); }
+  .slide::after, .pi.full::after { inset: -40%; background: repeating-radial-gradient(ellipse 60% 45% at 62% 38%, transparent 0 22px, color-mix(in srgb, var(--fg, #fff) 10%, transparent) 22px 23.5px);
     mask-image: radial-gradient(closest-side at 62% 40%, #000, transparent); }
-  .slide:nth-child(even)::before, .slide:nth-child(even)::after { scale: -1 1; } /* mirrored, so neighbours do not look the same */
+  .slide:nth-child(even)::before, .slide:nth-child(even)::after, .slide:nth-child(even) .pi.full::before, .slide:nth-child(even) .pi.full::after { scale: -1 1; } /* mirrored, so neighbours do not look the same */
   /* Pause and a held finger stop every animation on the slide, so the content under an intro does not rise on its own */
   .story:is(.paused, .held) .slide :is(*, *::before, *::after), .story:is(.paused, .held) .slide::before, .story:is(.paused, .held) .slide::after { animation-play-state: paused !important; }
   @keyframes drift { to { transform: translate(8%, -6%) rotate(30deg) scale(1.15); } }
@@ -90,8 +91,8 @@
   @supports (animation-delay: calc(sibling-index() * 0.1s)) { .rows > *, .gen-col > *, .box > *, .board > *, .card > * { --si: sibling-index(); } }
   /* Animations run only on the open slide, so they restart on each visit. --d is the step of the block's rise. */
   @media (prefers-reduced-motion: no-preference) {
-    .slide.on::before { animation: drift 16s ease-in-out infinite alternate; }
-    .slide.on::after { animation: turn 24s ease-in-out infinite alternate; }
+    .slide.on::before, .slide.on .pi.full::before { animation: drift 16s ease-in-out infinite alternate; }
+    .slide.on::after, .slide.on .pi.full::after { animation: turn 24s ease-in-out infinite alternate; }
     .slide.on .rise { animation: rise .6s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--intro, 0ms) + var(--d, 0) * 120ms); }
     .slide.on .rise:is(.kicker, .big) { animation-delay: calc(var(--d, 0) * 120ms); } /* the heading does not wait for an intro */
     .slide.on :is(.rows, .gen-col, .box) > * { animation: enter .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--intro, 0ms) + var(--d, 0) * 120ms + var(--si) * 70ms); }
@@ -177,6 +178,23 @@
   .bubbles { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 12px 10px; }
   .bubbles > div { width: calc(31% * var(--s)); display: grid; justify-items: center; text-align: center; min-width: 0; } .bubbles .face { width: 100%; }
   .bubbles b { font-weight: 800; font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 4px; } .bubbles span { font-size: 11px; font-weight: 700; opacity: .75; }
+  /* The idols' passport: an ID page of the average idol */
+  .pass { padding: 12px 14px; border-radius: 16px; background: linear-gradient(135deg, #F7F1E3, #E6DCC6); color: #2A1F12; box-shadow: 0 10px 30px rgba(0,0,0,.3); display: grid; gap: 10px; rotate: -1.5deg; }
+  .pass-top { display: flex; justify-content: space-between; font: 800 10px Unbounded, sans-serif; letter-spacing: .12em; opacity: .7; }
+  .pass-body { display: grid; grid-template-columns: 38% 1fr; gap: 12px; align-items: start; }
+  .pass-ph { display: grid; grid-template-columns: 1fr 1fr; border-radius: 8px; overflow: hidden; aspect-ratio: 3 / 4; } .face-q { width: 100%; height: 100%; object-fit: cover; position: relative; overflow: hidden; background: rgba(0,0,0,.15); } .face-q span { display: none; }
+  .pass-f { display: grid; gap: 6px; } .pass-f small { display: block; font: 700 9px Unbounded, sans-serif; letter-spacing: .1em; text-transform: uppercase; opacity: .6; } .pass-f b { font: 800 17px/1.15 Unbounded, sans-serif; }
+  .pass-mrz { font: 700 11px/1.2 ui-monospace, Menlo, monospace; letter-spacing: .08em; opacity: .55; white-space: nowrap; overflow: hidden; }
+  .pass { position: relative; } .stamp { position: absolute; right: 3%; bottom: 8%; padding: 4px 10px 5px; border: 3px double #C8283C; border-radius: 10px; color: #C8283C; text-align: center; font: 800 7px Unbounded, sans-serif; letter-spacing: .14em; rotate: -12deg; opacity: .85; mix-blend-mode: multiply; pointer-events: none; }
+  .stamp b { display: block; font: 900 17px/1.1 Unbounded, sans-serif; letter-spacing: .04em; }
+  @media (prefers-reduced-motion: no-preference) { /* the stamp lands after the card, and the card gives under it */
+    .slide.on .pass.rise { animation: rise .6s cubic-bezier(.2,.8,.2,1) both, thud .3s ease-out both; animation-delay: calc(var(--intro, 0ms) + var(--d, 0) * 120ms), 1.53s; }
+    .slide.on .stamp { animation: stamp .35s cubic-bezier(.5,0,.75,0) 1.2s both; }
+  }
+  @keyframes stamp { from { opacity: 0; scale: 2.6; } to { opacity: .85; scale: 1; } }
+  @keyframes thud { 40% { scale: .97; } }
+  .row .flag { font-size: 26px; line-height: 1; width: 42px; text-align: center; }
+  @media (max-height: 700px) { .pass-mrz, .pass + .sub { display: none; } .pass-body { grid-template-columns: 30% 1fr; } .pass-f b { font-size: 14px; } } /* a short phone keeps the card and two countries */
   /* the summary slide's pictures, fanned out like photocards */
   .fan { display: flex; justify-content: center; align-items: center; padding: 8px 0 14px; }
   .fan > * { width: 30%; aspect-ratio: 3 / 4; flex: none; object-fit: cover; border: 4px solid #fff; border-radius: 14px; box-shadow: 0 10px 24px rgba(0,0,0,.35); display: block; }

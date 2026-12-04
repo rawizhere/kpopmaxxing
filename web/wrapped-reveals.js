@@ -90,11 +90,14 @@
   @keyframes pi-sleeve { to { translate: -90% 0; rotate: -8deg; opacity: 0; } }
   @keyframes pi-slide { 40%, 55% { translate: 42% 0; } to { translate: 0 0; } }
   @keyframes pi-spin { to { rotate: 1turn; } }
-  .pv .arm { position: absolute; z-index: 3; right: -4%; top: -6%; width: 8%; height: 62%; transform-origin: 50% 6%; rotate: -34deg; }
-  .pv .arm::before { content: ''; position: absolute; left: 50%; top: 0; width: 26%; height: 100%; translate: -50% 0; border-radius: 99px; background: linear-gradient(90deg, #ddd, #888); box-shadow: 0 4px 10px rgba(0,0,0,.4); }
-  .pv .arm::after { content: ''; position: absolute; left: 0; right: 0; bottom: -6%; height: 16%; border-radius: 4px; background: #222; }
-  .slide.on .pv .arm { animation: pi-pop .4s ease .2s both, pi-arm .7s cubic-bezier(.3,.7,.3,1.2) 2.7s forwards; }
-  @keyframes pi-arm { to { rotate: 14deg; } }
+  /* The tonearm turns on a base by the record's corner: it rests outside the record and swings onto the outer grooves */
+  .pv .base { position: absolute; z-index: 3; left: 100%; top: 8%; width: 16%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, #eee 0 22%, #555 24% 30%, #9a9a9a 32%); box-shadow: 0 4px 12px rgba(0,0,0,.45); }
+  .pv .arm { position: absolute; z-index: 3; left: 100%; top: 8%; width: 3%; height: 62%; translate: -50% 0; transform-origin: 50% 0; }
+  .pv .arm::before { content: ''; position: absolute; inset: 0 0 8%; border-radius: 99px; background: linear-gradient(90deg, #fff, #9a9a9a); box-shadow: 0 4px 10px rgba(0,0,0,.4); }
+  .pv .arm::after { content: ''; position: absolute; left: -110%; right: -60%; bottom: 0; height: 13%; border-radius: 3px; background: linear-gradient(90deg, #f2f2f2, #b5b5b5); box-shadow: 0 0 0 1.5px #111, 0 4px 8px rgba(0,0,0,.5); rotate: 18deg; } /* the head, light so it shows on the black record */
+  .slide.on .pv :is(.base, .arm) { animation: pi-pop .4s ease .2s both; }
+  .slide.on .pv .arm { animation: pi-pop .4s ease .2s both, pi-arm 1s cubic-bezier(.45,0,.25,1) 2.6s forwards; }
+  @keyframes pi-arm { to { rotate: 16deg; } }
 
   /* Artist of the year: a bar race through the nomination categories */
   .rlab { position: relative; height: 20px; margin: 0; } .rlab .pcap { font-size: 13px; }
@@ -123,9 +126,10 @@
   .pl { display: grid; place-items: center; }
   .pl .sq { position: relative; width: min(100cqw, 100cqh - 40px); display: grid; grid-template-columns: repeat(3, 1fr); container-type: inline-size; }
   .pl .f { padding: 7px; } .pl .f > * { aspect-ratio: 1; border-radius: 50%; overflow: hidden; height: auto; }
-  .pl .spot { position: absolute; inset: 0; background: radial-gradient(circle at var(--x) var(--y), transparent 0 16cqw, rgba(4,0,12,.92) 23cqw); box-shadow: 0 0 0 100vmax rgba(4,0,12,.92); } /* the shadow darkens the rest of the slide, so the spot has no edge */
+  .pl .spot { position: absolute; inset: -50%; background: radial-gradient(circle at var(--x) var(--y), transparent 0 16cqw, rgba(4,0,12,.92) 23cqw); box-shadow: 0 0 0 100vmax rgba(4,0,12,.92); } /* twice the faces, so the light on a corner face is round, not cut by the square; the shadow darkens the rest */
   .slide.on .pl .spot { animation: var(--anim) var(--len) both; }
-  .slide.on .pl .f.win > * { animation: pi-med .8s cubic-bezier(.2,.8,.2,1.4) var(--stop) forwards; --m: #F5C542; --sc: 1.15; transform-origin: var(--o); } /* grows inward, the square clips the rest */
+  .slide.on .pl .f.win > * { animation: pi-gold .8s cubic-bezier(.2,.8,.2,1) var(--stop) forwards; transform-origin: var(--o); } /* no overshoot: a bounce of the gold ring reads as a blink */
+  @keyframes pi-gold { to { scale: 1.12; box-shadow: 0 0 0 3px #F5C542, 0 0 14px rgba(245,197,66,.45); } }
   .pl > :is(.kicker, .pcap) { z-index: 2; }
 
   /* Generations: a match, nomination by nomination, the rope follows the score */
@@ -217,7 +221,7 @@
   };
   const titles = (items, view) => { // the record leaves its sleeve, lands on the player, the arm drops
     const t = items[0], ms = 4700;
-    const deck = el('div', 'deck', el('div', 'disc', cover(t)), el('div', 'sleeve', cover(t)), el('div', 'arm'));
+    const deck = el('div', 'deck', el('div', 'disc', cover(t)), el('div', 'sleeve', cover(t)), el('div', 'arm'), el('div', 'base'));
     return { kids: [full('pv', ms, 'Заглавки года', cap('достаём пластинку…', 200, false, 2400), deck, cap(`${t.name} · ${t.sub}`, 3000, true)), ...view(items)], intro: ms };
   };
 
@@ -266,7 +270,7 @@
     // Idol of the year
     const sI = find(slides, 'Айдолка года');
     if (sI) { // a spotlight wanders over nine faces, slower and slower, and stops on the winner
-      const nine = mixBy(w.idols.slice(0, 9), t => t.name), win = nine.indexOf(w.idols[0]), xy = j => [`${((j % 3 + .5) / 3 * 100).toFixed(1)}%`, `${((Math.floor(j / 3) + .5) / 3 * 100).toFixed(1)}%`];
+      const nine = mixBy(w.idols.slice(0, 9), t => t.name), win = nine.indexOf(w.idols[0]), xy = j => [j % 3, Math.floor(j / 3)].map(c => `${(((c + .5) / 3 * 100 + 50) / 2).toFixed(1)}%`); // a face centre in the spot, which is twice as big and starts half a square before
       const path = [4]; for (let k = 0; k < 9; k++) { let j = Math.abs(hash('s' + k)) % 9; if (j === path.at(-1)) j = (j + 4) % 9; path.push(j); } path.push(win);
       const at = [400]; for (let k = 1; k < path.length; k++) at.push(at.at(-1) + 220 * 1.12 ** k);
       const stop = at.at(-1), total = stop + 200, ms = stop + 1900;

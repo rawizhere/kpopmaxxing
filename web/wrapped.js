@@ -156,14 +156,22 @@ function build(w) {
       won[5] + won[4] > 2 && rise(h('div', 'worst score-line', h('div', '', h('small', 'kicker', 'Счёт по номинациям'), h('b', '', `${won[5]} : ${won[4]}`), `победы 5th gen и 4th gen там, где победитель понятен`)), 4));
   }
 
-  // Where most forms named the same answer, love apart from dislike. Ranked lists count too: one album in 7 of 11 top lists is agreement.
-  const BAD = ['agency-worst', 'flop', 'loss', 'shame-year'], share = n => n.top[0].votes / n.respondents;
-  const sure = noms.filter(n => n.respondents >= 3 && clear(n)).sort((a, b) => share(b) - share(a));
-  const love = sure.filter(n => !BAD.includes(n.id)).slice(0, 3), hate = sure.filter(n => BAD.includes(n.id)).slice(0, 3);
-  const agree = (kicker, list, d) => list.length && rise(h('div', 'box', h('small', 'kicker', kicker), ...list.map(n => h('div', 'row', th(n.top[0].img, ''),
-    h('div', 'nm', h('strong', '', label(n.top[0])), h('span', '', `${one(n.title)} · ${n.top[0].votes} из ${n.respondents}`), meter(n.top[0].votes, n.respondents)), h('b', 'n', pct(n.top[0].votes, n.respondents) + '%')))), d);
-  if (love.length + hate.length >= 2) {
-    add(...head('Сообщество', 'В чём мы согласны'), agree('Любим хором', love, 2), agree('Ругаем хором', hate, 3));
+  // The idols' passport: where the named idols come from, their MBTI, height and age, from kpop.db
+  const FLAG = { 'Korea, Republic of': ['🇰🇷', 'Корея', 'KOR'], Japan: ['🇯🇵', 'Япония', 'JPN'], "China, People's Republic of": ['🇨🇳', 'Китай', 'CHN'], 'United States of America': ['🇺🇸', 'США', 'USA'], Australia: ['🇦🇺', 'Австралия', 'AUS'],
+    Canada: ['🇨🇦', 'Канада', 'CAN'], Thailand: ['🇹🇭', 'Таиланд', 'THA'], Sweden: ['🇸🇪', 'Швеция', 'SWE'], Taiwan: ['🇹🇼', 'Тайвань', 'TWN'], 'Viet Nam': ['🇻🇳', 'Вьетнам', 'VNM'], Philippines: ['🇵🇭', 'Филиппины', 'PHL'], Indonesia: ['🇮🇩', 'Индонезия', 'IDN'], 'New Zealand': ['🇳🇿', 'Новая Зеландия', 'NZL'] };
+  const flag = c => FLAG[c] || ['🏳️', c, 'XXX'];
+  const ids = w.idols, tally = k => Object.entries(ids.reduce((o, x) => (x[k] && (o[x[k]] = (o[x[k]] || 0) + 1), o), {})).sort((a, b) => b[1] - a[1]);
+  const lands = tally('country'), types = tally('mbti'), mean = (xs, f) => xs.length && Math.round(xs.reduce((a, x) => a + f(x), 0) / xs.length);
+  const cm = mean(ids.filter(x => x.height), x => x.height), age = mean(ids.filter(x => x.born), x => (Date.now() - Date.parse(x.born)) / 31557600000);
+  if (lands.length >= 2 && ids.length >= 10) { // a passport of the average idol, then the countries
+    const [f0, c0, code] = flag(lands[0][0]), field = (k, v) => h('div', '', h('small', '', k), h('b', '', v));
+    add(...head('Айдолки', 'Паспорт средней айдолки'),
+      rise(h('div', 'pass', h('div', 'pass-top', h('span', '', 'ПАСПОРТ · PASSPORT'), h('span', '', '2026')),
+        h('div', 'pass-body', h('div', 'pass-ph', ...ids.slice(0, 4).map(x => th(x.img, x.name, 'face-q'))),
+          h('div', 'pass-f', field('Гражданство', `${f0} ${c0}`), age ? field('Возраст', `${age} ${plural(age, 'год', 'года', 'лет')}`) : null, cm ? field('Рост', `${cm} см`) : null, types.length ? field('MBTI', types[0][0]) : null)),
+        h('div', 'pass-mrz', `P<${code}MATURE<<WOMAN`.padEnd(44, '<')), h('div', 'stamp', h('b', '', 'APPROVED'), 'KPOPMAXXING · 2026')), 2), // the machine-readable line of a real passport, for the look
+      rise(h('p', 'sub', `Собрана из ${ids.length} айдолок из анкет`), 2),
+      rows(lands.slice(0, 5), ([c, n]) => h('li', 'row', h('span', 'flag', flag(c)[0]), h('div', 'nm', h('strong', '', flag(c)[1]), meter(n, lands[0][1])), h('b', 'n', String(n)))));
     slides.at(-1).read = DENSE;
   }
 
