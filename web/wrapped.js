@@ -70,7 +70,7 @@ function build(w) {
   // 2. Music
   const rel = id => nom[id].top.map(t => ({ ...it(t, t.artist), v: t.points, say: `${t.points}\u00a0б.` })); // ranked lists sort by points
   for (const [id, title, view] of [['albums', 'Альбом года', heroBars], ['titles', 'Заглавка года', vinyl], ['mvs', 'Клип года', grid6], ['tracks', 'Лучшие треки', sideHero]])
-    if (nom[id]?.top.length) add(...head(nom[id].title, title), ...view(rel(id)));
+    if (nom[id]?.top.length) { const p = window.REVEALS?.[id]?.(rel(id), view); add(...head(nom[id].title, title), ...(p?.kids || view(rel(id)))); if (p) Object.assign(slides.at(-1), p); }
 
   // 3. Artists. Groups are summed over every nomination, then idols over the idol nominations.
   const a1 = w.artists[0];
@@ -189,6 +189,7 @@ function build(w) {
       g[5] && g[4] && h('div', '', h('small', '', 'Поколение'), h('b', '', GENS(g[5].points >= g[4].points ? 5 : 4))),
       w.agencies[0] && h('div', '', h('small', '', 'Агентство'), h('b', '', short(w.agencies[0].name)))), 3),
     h('div', 'end', details, again, home));
+  window.REVEALS?.after?.(slides, { w, nom, clear, gen });
   return slides;
 }
 
@@ -200,6 +201,7 @@ function play(slides) {
   const pause = h('button', '', '❚❚'); pause.type = 'button'; pause.setAttribute('aria-label', 'Пауза');
   const close = h('a', '', '✕'); close.href = ADMIN ? `/admin/${ADMIN}` : '/'; close.setAttribute('aria-label', 'Закрыть итоги');
   const els = slides.map((kids, i) => { const s = h('section', 'slide', ...kids); const [bg, fg] = colours(i); s.style.setProperty('--bg', bg); s.style.setProperty('--fg', fg);
+    if (slides[i].intro) s.style.setProperty('--intro', slides[i].intro + 'ms');
     s.setAttribute('aria-label', `Слайд ${i + 1} из ${slides.length}`); return s; });
   const left = h('div', 'tap l'), right = h('div', 'tap r');
   const story = h('div', 'story', ...els, left, right, bars, h('div', 'chrome', h('span', '', 'kpopmaxxing ', h('em', '', '2026')), pause, close));
@@ -215,7 +217,7 @@ function play(slides) {
   // Numbers count up from zero as their block rises. A newer run or leaving the slide ends the old run on the final text.
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const count = s => !still.matches && s.querySelectorAll('.stats b, .huge, .tug-num:not(.small) b, .score-line b, .row > .n:last-child, .row.own > .n').forEach(el => {
-    const to = el.dataset.n ??= el.textContent, start = performance.now() + 200 + 120 * (parseFloat(getComputedStyle(el).getPropertyValue('--d')) || 0);
+    const to = el.dataset.n ??= el.textContent, cs = getComputedStyle(el), start = performance.now() + 200 + (parseFloat(cs.getPropertyValue('--intro')) || 0) + 120 * (parseFloat(cs.getPropertyValue('--d')) || 0);
     const step = now => { if (el.step !== step) return; const k = Math.min(1, Math.max(0, (now - start) / 900));
       el.textContent = k < 1 && s.classList.contains('on') ? to.replace(/\d+/g, n => Math.round(n * (1 - (1 - k) ** 3))) : to;
       if (el.textContent !== to) requestAnimationFrame(step); };
@@ -233,9 +235,10 @@ function play(slides) {
   const tick = now => {
     if (!held && !stopped && !document.hidden) elapsed += Math.min(now - last, 100);
     last = now;
-    fills[i].style.transform = `scaleX(${Math.min(1, elapsed / DUR)})`;
-    if (elapsed >= DUR && i < slides.length - 1) go(i + 1);
-    if (stopped || (i === slides.length - 1 && elapsed >= DUR)) { running = false; return; }
+    const dur = DUR + (slides[i].intro || 0) + (slides[i].extra || 0); // an intro makes its slide longer
+    fills[i].style.transform = `scaleX(${Math.min(1, elapsed / dur)})`;
+    if (elapsed >= dur && i < slides.length - 1) go(i + 1);
+    if (stopped || (i === slides.length - 1 && elapsed >= dur)) { running = false; return; }
     requestAnimationFrame(tick);
   };
   // A quick tap moves on, holding the finger pauses, like Instagram and Spotify stories.
@@ -253,7 +256,7 @@ function play(slides) {
     for (let k = li.length - 1; k > 0 && ol.scrollHeight > ol.clientHeight; k--) li[k].hidden = true; });
   const fit = () => { story.style.setProperty('--k', Math.max(1, story.clientWidth / 420)); requestAnimationFrame(fit0); };
   new ResizeObserver(fit).observe(story); document.fonts?.ready.then(fit);
-  go(0); story.focus();
+  go(ADMIN ? +new URLSearchParams(location.search).get('slide') || 0 : 0); story.focus(); // ?slide=N opens a slide in the admin preview
 }
 
 // no-cache, because a copy the browser kept from before a reopened deadline would show stale results
