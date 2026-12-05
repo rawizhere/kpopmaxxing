@@ -68,96 +68,12 @@ function build(w) {
       h('div', '', h('b', '', String(w.artists.length)), plural(w.artists.length, 'артист', 'артиста', 'артистов')),
       h('div', '', h('b', '', String(idolTop.length)), plural(idolTop.length, 'айдолка', 'айдолки', 'айдолок'))), 2));
 
-  // 2. Music
+  // 2. Music, building up to the album of the year
   const rel = id => nom[id].top.map(t => ({ ...it(t, t.artist), v: t.points, say: `${t.points}\u00a0б.` })); // ranked lists sort by points
-  for (const [id, title, view] of [['albums', 'Альбом года', heroBars], ['titles', 'Заглавка года', vinyl], ['mvs', 'Клип года', grid6], ['tracks', 'Лучшие треки', sideHero]])
+  for (const [id, title, view] of [['mvs', 'Клип года', grid6], ['titles', 'Заглавка года', vinyl], ['tracks', 'Лучшие треки', sideHero], ['albums', 'Альбом года', heroBars]])
     if (nom[id]?.top.length) { const p = window.REVEALS?.[id]?.(rel(id), view, w); add(...head(nom[id].title, title), ...(p?.kids || view(rel(id)))); if (p) Object.assign(slides.at(-1), p); }
 
-  // 3. Artists. Groups are summed over every nomination, then idols over the idol nominations.
-  const a1 = w.artists[0];
-  if (a1) {
-    add(...head('Артист года', 'Больше всех баллов'), barsRank(w.artists.map(a => ({ name: a.name, img: a.img, v: a.points,
-      sub: a.agency && short(a.agency) })), 8));
-    if (a1.people * 2 >= w.forms) {
-      const wide = w.artists.toSorted((a, b) => b.people - a.people).slice(0, 6);
-      add(...head('Объединяет всех', `${a1.people} из ${w.forms} назвали ${a1.name}`),
-        rise(h('div', 'unite', ring(pct(a1.people, w.forms), pic(a1.img, a1.name)), h('div', '', h('b', 'huge frac', pct(a1.people, w.forms) + '%'), h('span', '', `анкет, ${votes(a1.votes)} в ${a1.cats.length} ${plural(a1.cats.length, 'номинации', 'номинациях', 'номинациях')}`))), 2),
-        rise(h('p', 'sub', 'Сколько анкет назвали артиста хотя бы раз'), 2),
-        rows(wide.slice(1), a => h('li', 'row', th(a.img, '', 'th r'), h('div', 'nm', h('strong', '', a.name), meter(a.people, w.forms)), h('b', 'n', `${a.people}/${w.forms}`))));
-    }
-  }
-  if (idolTop[0]?.votes >= 3)
-    add(...head('Айдолка года', 'Больше всех баллов'), ...podium(idolTop.map(t => {
-      const grp = t.group;
-      return { name: t.name, grp, img: t.img, v: t.points, say: `${t.points}\u00a0б.`,
-        sub: [grp, `${t.cats.length} ${plural(t.cats.length, 'номинация', 'номинации', 'номинаций')}`].filter(Boolean).join(' · ') };
-    })));
-  if (idolTop[0]?.votes >= 3) slides.at(-1).theme = ['radial-gradient(120% 70% at 50% 35%, #4A1A7A, #12061F 75%)', '#fff']; // dark, so gold, silver and bronze stand out
-  // Every title with its winner. With a few forms most have one vote, so a tie shows both faces instead of hiding the title
-  const board = TITLES.map(id => nom[id]).filter(won2);
-  if (board.length >= 4) {
-    const won = {}; for (const n of board) for (const t of lead(n)) (won[t.name] ||= { t, k: 0 }).k++;
-    const most = Math.max(...Object.values(won).map(x => x.k)), queens = Object.values(won).filter(x => x.k === most); // a tie shows them all
-    add(...head('Звания', 'Доска званий'), rise(h('div', 'board', ...board.map(n => { const l = lead(n);
-        return h('div', '', h('div', 'duo', ...l.slice(0, 2).map(t => th(t.img, '', 'face-s'))),
-          h('div', 'nm', h('span', '', one(n.title)), h('strong', '', l.map(bare).join(' · ')), h('em', '', votes(l[0].votes)))); })), 2), // one rise for the board: a per-cell transform would inflate the height fit0 measures
-      most >= 2 && rise(h('div', 'worst', th(queens[0].t.img, '', 'th r'), h('div', '', h('small', 'kicker', 'Больше всех званий'), h('b', '', queens.map(x => bare(x.t)).join(' · ')), `${most} из ${board.length}`)), 8));
-    slides.at(-1).read = DENSE;
-  }
-  const bias = nom.biases, mak = nom.maknae;
-  if (bias?.top.length >= 3)
-    add(...head('Мои девочки', 'Любимые биаски'), rise(h('div', 'bubbles', ...bias.top.slice(0, 6).map(t => {
-        const d = h('div', '', th(t.img, '', 'face'), h('b', '', bare(t)), h('span', '', [t.group, `${t.points}\u00a0б.`].filter(Boolean).join(' · ')));
-        d.style.setProperty('--s', .6 + .4 * t.points / bias.top[0].points); return d; })), 2), // the more points, the bigger the face
-      won2(mak) && rise(h('div', 'worst', h('div', 'duo', ...won2(mak).map(t => th(t.img, '', 'face-s'))), h('div', '', h('small', 'kicker', 'Макнэ года'), h('b', '', won2(mak).map(bare).join(' · ')), votes(mak.top[0].votes))), 3));
-  const wins = n => n?.top[0]?.votes >= 2 && won2(n); // a clear winner or a tie of two, with two votes or more
-  const faces2 = l => l.length > 1 ? h('div', 'two', ...l.map(t => pic(t.img, t.name))) : pic(l[0].img, l[0].name); // a tie shows both faces, half and half
-  const rings = (kicker, title, list) => { for (let i = 0; i < list.length; i += 6)
-    add(...head(kicker, title), h('div', list.length - i > 4 ? 'rings many' : 'rings', ...list.slice(i, i + 6).map((n, j) => { const l = wins(n);
-      return rise(h('div', '', ring(pct(l[0].votes, n.respondents), faces2(l)), h('small', '', one(n.title)), h('b', '', l.map(label).join(' · ')), h('em', '', `${l.length > 1 ? 'по ' : ''}${l[0].votes} из ${n.respondents}`)), 2 + j); }))); };
-  const artWins = ['group', 'solo', 'debut', 'rookie', 'nugu', 'choreo'].map(id => nom[id]).filter(wins), shameWins = ['shame', 'no-shame', 'hate-love'].map(id => nom[id]).filter(wins);
-  if (artWins.length + shameWins.length <= 6) rings('Номинации', 'Лидеры номинаций', [...artWins, ...shameWins]); // two half-empty slides make one full
-  else { rings('Артисты', 'Артисты года', artWins); rings('Признания', 'Без осуждения', shameWins); }
-
-  // What went wrong this year: the leaders of loss, shame and flop with the reasons people wrote under them
-  const cut = (x, n = 80) => x.length > n ? x.slice(0, n - 1).trimEnd() + '…' : x;
-  const sad = ['loss', 'shame-year', 'flop'].map(id => nom[id]).filter(n => n?.top.length);
-  if (sad.length >= 2)
-    add(...head('Было и такое', 'Потери и позор'), h('div', 'notes', ...sad.map((n, j) => { const l = lead(n).slice(0, 2), said = l.flatMap(t => t.notes || []).toSorted((a, b) => b[1].length - a[1].length).slice(0, 2);
-      return rise(h('div', 'note', h('small', 'kicker', one(n.title)), h('b', '', l.map(bare).join(' · '), h('em', '', votes(l[0].votes))),
-        ...said.map(([nick, x]) => h('p', 'said', h('q', '', cut(x)), h('span', '', ' — ' + cut(nick, 24))))), 2 + j); })));
-  if (sad.length >= 2) slides.at(-1).read = DENSE;
-
-  // 4. Industry. Agencies rank by the points of their artists. Next to them, the votes for the agency itself in "best" and "worst", and the agency the chat likes least.
-  const rep = {}; // a holding (HYBE) gets its labels' artists too
-  for (const [id, side] of [['agency-best', 'up'], ['agency-worst', 'down']]) for (const t of nom[id]?.top || []) (rep[t.name] ||= { up: 0, down: 0, love: 0 })[side] += t.votes;
-  for (const a of w.agencies) for (const k of [a.name, a.holding]) if (rep[k]) rep[k].love += a.points;
-  if (w.agencies.length) {
-    const worst = nom['agency-worst'], bad = worst?.top[0]?.votes >= 2 && won2(worst), love = bad?.length === 1 && rep[bad[0].name]?.love;
-    const thumbs = x => x && [x.up && `👍 ${x.up}`, x.down && `👎 ${x.down}`].filter(Boolean).join(' ');
-    add(...head('Агентства', 'Чьих артистов любим'),
-      rows(w.agencies.slice(0, 5), a => h('li', 'row ag', a.img ? logo(a.img) : h('span', 'logo', mono(a.name)), h('div', 'nm', h('strong', '', `${short(a.name)} · ${a.points}\u00a0б.`),
-        h('p', 'chips', thumbs(rep[a.name]) && h('span', '', thumbs(rep[a.name])), ...a.list.slice(0, 3).map(([n, v]) => h('span', '', `${n} ${v}`))))), 2),
-      bad && rise(h('div', 'worst', bad[0].img ? logo(bad[0].img) : h('span', 'logo', '?'), h('div', '', h('small', 'kicker', 'Худшее агентство'), h('b', '', bad.map(t => short(t.name)).join(' · ')),
-        `${bad.length > 1 ? 'по ' : ''}${bad[0].votes} из ${worst.respondents}`, love ? `, а за его артистов ${love}\u00a0б.` : '')), 3));
-    slides.at(-1).read = DENSE;
-  }
-
-  // 5. The finale with generations, how alike we are and the summary
-  const g = Object.fromEntries(w.generations.map(x => [x.gen, x]));
-  if (g[5] && g[4]) {
-    const p = pct(g[5].points, g[5].points + g[4].points);
-    const won = { 5: 0, 4: 0 }; for (const n of noms) if (clear(n) && gen(n.top[0]) in won) won[gen(n.top[0])]++;
-    const tug = h('div', 'tug', h('i'), h('i')); tug.children[0].style.flex = p; tug.children[1].style.flex = 100 - p;
-    const side = x => h('div', 'gen-col', h('small', 'kicker', GENS(x.gen), h('br'), `${x.points}\u00a0б.`),
-      ...x.list.slice(0, 4).map(([n, v]) => h('div', 'row', th(artImg[n], '', 'th r'), nm(n, String(v)))));
-    add(...head('Битва поколений', '5th gen против 4th gen'),
-      rise(h('div', 'tug-num', h('b', '', p + '%'), h('b', '', 100 - p + '%')), 2), rise(tug, 2), rise(h('div', 'tug-num small', h('span', '', GENS(5)), h('span', '', GENS(4))), 2),
-      rise(h('div', 'gen-cols', side(g[5]), side(g[4])), 3),
-      won[5] + won[4] > 2 && rise(h('div', 'worst score-line', h('div', '', h('small', 'kicker', 'Счёт по номинациям'), h('b', '', `${won[5]} : ${won[4]}`), `победы 5th gen и 4th gen там, где победитель понятен`)), 4));
-  }
-
-  // The idols' passport: where the named idols come from, their MBTI, height and age, from kpop.db
+  // 3. Idols, from the average one to the winner. The passport: where the named idols come from, their MBTI, height and age, from kpop.db
   const FLAG = { 'Korea, Republic of': ['🇰🇷', 'Корея', 'KOR'], Japan: ['🇯🇵', 'Япония', 'JPN'], "China, People's Republic of": ['🇨🇳', 'Китай', 'CHN'], 'United States of America': ['🇺🇸', 'США', 'USA'], Australia: ['🇦🇺', 'Австралия', 'AUS'],
     Canada: ['🇨🇦', 'Канада', 'CAN'], Thailand: ['🇹🇭', 'Таиланд', 'THA'], Sweden: ['🇸🇪', 'Швеция', 'SWE'], Taiwan: ['🇹🇼', 'Тайвань', 'TWN'], 'Viet Nam': ['🇻🇳', 'Вьетнам', 'VNM'], Philippines: ['🇵🇭', 'Филиппины', 'PHL'], Indonesia: ['🇮🇩', 'Индонезия', 'IDN'], 'New Zealand': ['🇳🇿', 'Новая Зеландия', 'NZL'] };
   const flag = c => FLAG[c] || ['🏳️', c, 'XXX'];
@@ -176,7 +92,92 @@ function build(w) {
     slides.at(-1).read = DENSE;
   }
 
-  // Free answers in people's own words: outfits as pictures, the rest as quotes. A link says nothing on a slide.
+  // Every title with its winner. With a few forms most have one vote, so a tie shows both faces instead of hiding the title
+  const board = TITLES.map(id => nom[id]).filter(won2);
+  if (board.length >= 4) {
+    const won = {}; for (const n of board) for (const t of lead(n)) (won[t.name] ||= { t, k: 0 }).k++;
+    const most = Math.max(...Object.values(won).map(x => x.k)), queens = Object.values(won).filter(x => x.k === most); // a tie shows them all
+    add(...head('Звания', 'Доска званий'), rise(h('div', 'board', ...board.map(n => { const l = lead(n);
+        return h('div', '', h('div', 'duo', ...l.slice(0, 2).map(t => th(t.img, '', 'face-s'))),
+          h('div', 'nm', h('span', '', one(n.title)), h('strong', '', l.map(bare).join(' · ')), h('em', '', votes(l[0].votes)))); })), 2), // one rise for the board: a per-cell transform would inflate the height fit0 measures
+      most >= 2 && rise(h('div', 'worst', th(queens[0].t.img, '', 'th r'), h('div', '', h('small', 'kicker', 'Больше всех званий'), h('b', '', queens.map(x => bare(x.t)).join(' · ')), `${most} из ${board.length}`)), 8));
+    slides.at(-1).read = DENSE;
+  }
+  const bias = nom.biases, mak = nom.maknae;
+  if (bias?.top.length >= 3)
+    add(...head('Мои девочки', 'Любимые биаски'), rise(h('div', 'bubbles', ...bias.top.slice(0, 6).map(t => {
+        const d = h('div', '', th(t.img, '', 'face'), h('b', '', bare(t)), h('span', '', [t.group, `${t.points}\u00a0б.`].filter(Boolean).join(' · ')));
+        d.style.setProperty('--s', .6 + .4 * t.points / bias.top[0].points); return d; })), 2), // the more points, the bigger the face
+      won2(mak) && rise(h('div', 'worst', h('div', 'duo', ...won2(mak).map(t => th(t.img, '', 'face-s'))), h('div', '', h('small', 'kicker', 'Макнэ года'), h('b', '', won2(mak).map(bare).join(' · ')), votes(mak.top[0].votes))), 3));
+  if (idolTop[0]?.votes >= 3)
+    add(...head('Айдолка года', 'Больше всех баллов'), ...podium(idolTop.map(t => {
+      const grp = t.group;
+      return { name: t.name, grp, img: t.img, v: t.points, say: `${t.points}\u00a0б.`,
+        sub: [grp, `${t.cats.length} ${plural(t.cats.length, 'номинация', 'номинации', 'номинаций')}`].filter(Boolean).join(' · ') };
+    })));
+  if (idolTop[0]?.votes >= 3) slides.at(-1).theme = ['radial-gradient(120% 70% at 50% 35%, #4A1A7A, #12061F 75%)', '#fff']; // dark, so gold, silver and bronze stand out
+  // 4. Artists and industry
+  const wins = n => n?.top[0]?.votes >= 2 && won2(n); // a clear winner or a tie of two, with two votes or more
+  const faces2 = l => l.length > 1 ? h('div', 'two', ...l.map(t => pic(t.img, t.name))) : pic(l[0].img, l[0].name); // a tie shows both faces, half and half
+  const rings = (kicker, title, list) => { for (let i = 0; i < list.length; i += 6)
+    add(...head(kicker, title), h('div', list.length - i > 4 ? 'rings many' : 'rings', ...list.slice(i, i + 6).map((n, j) => { const l = wins(n);
+      return rise(h('div', '', ring(pct(l[0].votes, n.respondents), faces2(l)), h('small', '', one(n.title)), h('b', '', l.map(label).join(' · ')), h('em', '', `${l.length > 1 ? 'по ' : ''}${l[0].votes} из ${n.respondents}`)), 2 + j); }))); };
+  const artWins = ['group', 'solo', 'debut', 'rookie', 'nugu', 'choreo'].map(id => nom[id]).filter(wins), shameWins = ['shame', 'no-shame', 'hate-love'].map(id => nom[id]).filter(wins);
+  if (artWins.length + shameWins.length <= 6) rings('Номинации', 'Лидеры номинаций', [...artWins, ...shameWins]); // two half-empty slides make one full
+  else { rings('Артисты', 'Артисты года', artWins); rings('Признания', 'Без осуждения', shameWins); }
+
+  // What went wrong this year: the leaders of loss, shame and flop with the reasons people wrote under them
+  const cut = (x, n = 80) => x.length > n ? x.slice(0, n - 1).trimEnd() + '…' : x;
+  const sad = ['loss', 'shame-year', 'flop'].map(id => nom[id]).filter(n => n?.top.length);
+  if (sad.length >= 2)
+    add(...head('Было и такое', 'Потери и позор'), h('div', 'notes', ...sad.map((n, j) => { const l = lead(n).slice(0, 2), said = l.flatMap(t => t.notes || []).toSorted((a, b) => b[1].length - a[1].length).slice(0, 2);
+      return rise(h('div', 'note', h('small', 'kicker', one(n.title)), h('b', '', l.map(bare).join(' · '), h('em', '', votes(l[0].votes))),
+        ...said.map(([nick, x]) => h('p', 'said', h('q', '', cut(x)), h('span', '', ' — ' + cut(nick, 24))))), 2 + j); })));
+  if (sad.length >= 2) slides.at(-1).read = DENSE;
+
+  // Agencies rank by the points of their artists. Next to them, the votes for the agency itself in "best" and "worst", and the agency the chat likes least.
+  const rep = {}; // a holding (HYBE) gets its labels' artists too
+  for (const [id, side] of [['agency-best', 'up'], ['agency-worst', 'down']]) for (const t of nom[id]?.top || []) (rep[t.name] ||= { up: 0, down: 0, love: 0 })[side] += t.votes;
+  for (const a of w.agencies) for (const k of [a.name, a.holding]) if (rep[k]) rep[k].love += a.points;
+  if (w.agencies.length) {
+    const worst = nom['agency-worst'], bad = worst?.top[0]?.votes >= 2 && won2(worst), love = bad?.length === 1 && rep[bad[0].name]?.love;
+    const thumbs = x => x && [x.up && `👍 ${x.up}`, x.down && `👎 ${x.down}`].filter(Boolean).join(' ');
+    add(...head('Агентства', 'Чьих артистов любим'),
+      rows(w.agencies.slice(0, 5), a => h('li', 'row ag', a.img ? logo(a.img) : h('span', 'logo', mono(a.name)), h('div', 'nm', h('strong', '', `${short(a.name)} · ${a.points}\u00a0б.`),
+        h('p', 'chips', thumbs(rep[a.name]) && h('span', '', thumbs(rep[a.name])), ...a.list.slice(0, 3).map(([n, v]) => h('span', '', `${n} ${v}`))))), 2),
+      bad && rise(h('div', 'worst', bad[0].img ? logo(bad[0].img) : h('span', 'logo', '?'), h('div', '', h('small', 'kicker', 'Худшее агентство'), h('b', '', bad.map(t => short(t.name)).join(' · ')),
+        `${bad.length > 1 ? 'по ' : ''}${bad[0].votes} из ${worst.respondents}`, love ? `, а за его артистов ${love}\u00a0б.` : '')), 3));
+    slides.at(-1).read = DENSE;
+  }
+
+  // Generations
+  const g = Object.fromEntries(w.generations.map(x => [x.gen, x]));
+  if (g[5] && g[4]) {
+    const p = pct(g[5].points, g[5].points + g[4].points);
+    const won = { 5: 0, 4: 0 }; for (const n of noms) if (clear(n) && gen(n.top[0]) in won) won[gen(n.top[0])]++;
+    const tug = h('div', 'tug', h('i'), h('i')); tug.children[0].style.flex = p; tug.children[1].style.flex = 100 - p;
+    const side = x => h('div', 'gen-col', h('small', 'kicker', GENS(x.gen), h('br'), `${x.points}\u00a0б.`),
+      ...x.list.slice(0, 4).map(([n, v]) => h('div', 'row', th(artImg[n], '', 'th r'), nm(n, String(v)))));
+    add(...head('Битва поколений', '5th gen против 4th gen'),
+      rise(h('div', 'tug-num', h('b', '', p + '%'), h('b', '', 100 - p + '%')), 2), rise(tug, 2), rise(h('div', 'tug-num small', h('span', '', GENS(5)), h('span', '', GENS(4))), 2),
+      rise(h('div', 'gen-cols', side(g[5]), side(g[4])), 3),
+      won[5] + won[4] > 2 && rise(h('div', 'worst score-line', h('div', '', h('small', 'kicker', 'Счёт по номинациям'), h('b', '', `${won[5]} : ${won[4]}`), `победы 5th gen и 4th gen там, где победитель понятен`)), 4));
+  }
+
+  // 5. The climax: the artist of the year, summed over every nomination shown before
+  const a1 = w.artists[0];
+  if (a1) {
+    add(...head('Артист года', 'Больше всех баллов'), barsRank(w.artists.map(a => ({ name: a.name, img: a.img, v: a.points,
+      sub: a.agency && short(a.agency) })), 8));
+    if (a1.people * 2 >= w.forms) {
+      const wide = w.artists.toSorted((a, b) => b.people - a.people).slice(0, 6);
+      add(...head('Объединяет всех', `${a1.people} из ${w.forms} назвали ${a1.name}`),
+        rise(h('div', 'unite', ring(pct(a1.people, w.forms), pic(a1.img, a1.name)), h('div', '', h('b', 'huge frac', pct(a1.people, w.forms) + '%'), h('span', '', `анкет, ${votes(a1.votes)} в ${a1.cats.length} ${plural(a1.cats.length, 'номинации', 'номинациях', 'номинациях')}`))), 2),
+        rise(h('p', 'sub', 'Сколько анкет назвали артиста хотя бы раз'), 2),
+        rows(wide.slice(1), a => h('li', 'row', th(a.img, '', 'th r'), h('div', 'nm', h('strong', '', a.name), meter(a.people, w.forms)), h('b', 'n', `${a.people}/${w.forms}`))));
+    }
+  }
+  // 6. Us. Free answers in people's own words: outfits as pictures, the rest as quotes. A link says nothing on a slide.
   const free = ['outfit', 'fandom', 'event'].map(id => w.nominations.find(n => n.id === id && n.kind === 'free')).filter(n => n?.top.length >= 3);
   const said = n => n.top.filter(t => t.name !== 'фото' && !/^(https?:|www\.)|\.(com|ru|be|tv)\b/i.test(t.name));
   if (free.length >= 2) {
