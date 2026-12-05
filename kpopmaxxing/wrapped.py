@@ -120,7 +120,7 @@ def wrapped(img_base='/api/wrapped/img/'):
                 if notes[n['id'], key]: entry['notes'] = notes[n['id'], key]
                 if not is_track and shown in picked: entry['stage'], entry['group'] = picked[shown]
                 top.append(entry)
-            noms.append({'id': n['id'], 'category': cat['name'], 'title': n['title'], 'kind': kind, 'ranked': bool(count), 'respondents': respondents, 'top': top})
+            noms.append({'id': n['id'], 'category': cat['name'], 'title': n['title'], 'kind': kind, 'ranked': bool(count), 'slots': count or 1, 'respondents': respondents, 'top': top})
     idols, about_idol = {}, {n['id'] for cat in CATEGORIES['categories'] for n in cat['nominations'] if n.get('placeholder') == 'имя'}
     slots = {n['id']: n.get('count') or 1 for cat in CATEGORIES['categories'] for n in cat['nominations']}
     for nm in noms:

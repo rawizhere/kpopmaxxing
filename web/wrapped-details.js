@@ -1,456 +1,223 @@
-const ADMIN = location.pathname.match(/^\/admin\/([^/]+)\/wrapped/)?.[1];
-if (ADMIN) {
-  document.getElementById('back').href = `/admin/${ADMIN}/wrapped`;
-  document.getElementById('forms-link').href = `/admin/${ADMIN}`;
-}
-const app = document.getElementById('app'), side = document.getElementById('side'), nav = document.getElementById('nav');
-const votersBar = document.getElementById('voters-bar'), votersLabel = document.getElementById('voters-label'), q = document.getElementById('q');
-const toggleVotersBtn = document.getElementById('toggle-voters');
+// The details page: one long document. A contents rail on the left, a table per nomination, a participant opens as a profile.
+// Search, generation and participant filters live in the top bar, which slides away while scrolling down.
+const ADM = location.pathname.match(/^\/admin\/([^/]+)\/wrapped/)?.[1];
+
+// --- helpers ---
+const h = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids.flat().filter(k => k != null && k !== false && k !== '')); return n; };
+const at = (n, attrs) => { for (const k in attrs) if (attrs[k] != null) n.setAttribute(k, attrs[k]); return n; };
+const on = (n, ev, f) => { n.addEventListener(ev, f); return n; };
+const plural = (n, one, few, many) => n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many;
+const fmt = n => Math.round(n).toLocaleString('ru-RU');
+const pct = x => Math.round(x * 100) + '%';
+const GENS = g => g + ({ 1: 'st', 2: 'nd', 3: 'rd' }[g] || 'th') + ' gen';
+const GENC = { 5: '#FF6FB1', 4: '#C9A3D9', 3: '#8F86A0' };
+const gen = g => g ? h('span', 'p-gen g' + g, GENS(g)) : null;
+const ini = s => (String(s || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('') || '•').toUpperCase();
+const pic = (src, name, cls = 'p-pic') => { if (!src) return h('span', cls + ' p-ph', ini(name)); const i = at(h('img', cls), { src, alt: '', loading: 'lazy', decoding: 'async' }); i.onerror = () => i.replaceWith(h('span', cls + ' p-ph', ini(name))); return i; };
 const imgDlg = document.getElementById('img-dlg');
-const scrollBehavior = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+const openImg = (src, caption) => { const img = imgDlg.querySelector('img'); img.src = src; img.alt = caption || ''; imgDlg.querySelector('p').textContent = caption; imgDlg.showModal(); };
 imgDlg.querySelector('img').onclick = () => imgDlg.close();
-if (!('closedBy' in HTMLDialogElement.prototype)) {
+if (!('closedBy' in HTMLDialogElement.prototype)) { // light dismiss where closedby="any" is missing
   let down = null;
   imgDlg.addEventListener('pointerdown', ev => { down = ev.target; });
   imgDlg.addEventListener('click', ev => { if (ev.target === imgDlg && down === imgDlg) imgDlg.close(); });
 }
-const openImg = (src, caption) => { const img = imgDlg.querySelector('img'); img.src = src; img.alt = caption || ''; imgDlg.querySelector('p').textContent = caption; imgDlg.showModal(); };
-const h = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids.filter(k => k != null && k !== false)); return n; };
-const ini = name => {
-  const parts = String(name || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return '•';
-  return (parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0].slice(0, 2)).toUpperCase();
-};
-const pic = (src, name, onFail) => { const ph = () => h('span', 'ph', ini(name)); if (!src) return ph(); const i = h('img'); i.src = src; i.alt = ''; i.loading = 'lazy'; i.decoding = 'async';
-  let tries = 0; i.onerror = () => { if (++tries < 3) return setTimeout(() => { i.src = src + (src.includes('?') ? '&' : '?') + 'retry=' + tries; }, 1500 * tries);
-    (onFail || (p => i.replaceWith(p)))(ph()); };
-  return i; };
-const plural = (n, one, few, many) => n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many;
-const pad = n => String(n).padStart(2, '0');
-const GENS = g => g + ({ 1: 'st', 2: 'nd', 3: 'rd' }[g] || 'th') + ' gen';
-const GEN = g => g ? h('span', 'gen g' + g, GENS(g)) : null;
+const LINK = /(https?:\/\/[^\s]+|\b(?:[\w-]+\.)+(?:com|ru|be|me|io|net|org|tv|kr)\/[^\s]*)/gi;
+const linkify = text => String(text).split(LINK).map((part, i) => i % 2 ? at(h('a', 'p-link', part), { href: /^https?:/.test(part) ? part : 'https://' + part, target: '_blank', rel: 'noopener noreferrer' }) : part);
 
-let activeVoter = null, activeGen = '0', curIdx = 0;
-let sections = [], navBtns = [], cardToSection = new Map(), bannerEl, emptyEl, profileEl, profiles = new Map();
-let ownCards = [], genBox; // [card id, build(nick)] for the cards that change with the picked participant
+// --- state: one participant, a search, a generation ---
+const S = { voter: null, q: '', gen: 0 };
+let redraw = () => {};
+const set = patch => { Object.assign(S, patch); redraw(); };
+const nickBtn = (nick, place) => { const b = at(h('button', 'p-nick' + (nick === S.voter ? ' me' : ''), h('span', '', nick), place ? h('b', '', '#' + place) : null), { type: 'button', title: nick });
+  return on(b, 'click', ev => { ev.stopPropagation(); set({ voter: S.voter === nick ? null : nick }); }); };
 
-// Two views of the same lists: a table with who voted, or a podium of the top three with the rest below
-const viewBox = document.getElementById('view');
-let view = 'table';
-try { if (localStorage.getItem('details-view') === 'podium') view = 'podium'; } catch {}
-const setView = v => {
-  view = v;
-  document.body.classList.toggle('view-table', v === 'table');
-  document.body.classList.toggle('view-podium', v === 'podium');
-  viewBox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
-  try { localStorage.setItem('details-view', v); } catch {}
-  if (sections.length) applyFilters();
-};
-setView(view);
-viewBox.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.view !== view) setView(b.dataset.view); };
-
-toggleVotersBtn.onclick = () => {
-  const hidden = document.body.classList.toggle('hide-voters');
-  toggleVotersBtn.setAttribute('aria-pressed', String(!hidden));
-};
-
-const CHIPS = 6; // tag lists show this many until the row is opened
-function chipList(list, isVoters) {
-  const more = !isVoters && list.length > CHIPS ? h('span', 'chip-tag more-n', `+${list.length - CHIPS}`) : null;
-  return h('div', isVoters ? 'chips voters' : 'chips', ...list.map(([a, b, isNick]) => {
-    if (isNick) {
-      const btn = h('button', 'vchip', h('span', '', a), b ? h('b', '', b) : null);
-      btn.type = 'button'; btn.title = a;
-      btn.dataset.nick = a;
-      btn.onclick = () => setVoter(activeVoter === a ? null : a);
-      return btn;
-    }
-    return h('span', 'chip-tag', a, b !== '' && b != null ? ' ' : '', b !== '' && b != null ? h('b', '', String(b)) : null);
-  }), more);
-}
-
-const nickBtn = nick => { const b = h('button', 'vchip', nick); b.type = 'button'; b.title = nick; b.dataset.nick = nick; b.onclick = () => setVoter(activeVoter === nick ? null : nick); return b; };
-
-// A list shows its first rows and a button for the rest, so a long nomination never needs its own scroll.
-function card(id, title, sub, rows, { wide, before, unit = '', isFree = false, voterAware = false } = {}) {
-  const soleTop = rows.length === 1 || (rows.length > 1 && (rows[0].v > rows[1].v || (rows[0].pts || 0) > (rows[1].pts || 0)));
-  const list = h('ol', 'rows', ...rows.map((r, i) => {
-    if (isFree) {
-      let imgEl = null;
-      if (r.img) {
-        const btn = h('button', 'free-img-btn');
-        btn.type = 'button';
-        btn.setAttribute('aria-label', `Увеличить фото: ${r.nick}`);
-        btn.title = 'Нажми, чтобы увеличить';
-        btn.onclick = ev => { ev.stopPropagation(); openImg(r.img, `${r.nick}${r.name && r.name !== 'фото' ? ' · ' + r.name : ''}`); };
-        btn.append(pic(r.img, r.name || r.nick, ph => btn.replaceWith(ph)));
-        imgEl = btn;
-      }
-      const txtEl = h('span', !r.name || r.name === 'фото' ? 'free-txt muted' : 'free-txt', r.name || 'фото');
-      const li = h('li', 'r free', imgEl, nickBtn(r.nick), txtEl);
-      li.dataset.text = `${r.nick} ${r.name || ''}`.toLowerCase();
-      li.dataset.voters = '\x1f' + r.nick + '\x1f';
-      return li;
-    }
-    const hasVoters = !!(r.voters && r.chips?.length);
-    const cls = ['r', i === 0 && soleTop ? 'top1' : '', hasVoters ? 'has-voters' : ''].filter(Boolean).join(' ');
-    const name = r.nick ? nickBtn(r.nick) : h('b', '', r.name); name.title = r.name;
-    const titleLine = h('div', 't', name, !r.sub ? GEN(r.gen) : null);
-    const subLine = (r.sub || (r.sub && r.gen)) ? h('div', 'r-sub', r.sub ? h('span', '', r.sub) : null, GEN(r.gen)) : null;
-    const li = h('li', cls, h('span', 'n', String(i + 1)), 'img' in r ? pic(r.img, r.name) : h('span', 'ph', ini(r.name)),
-      h('div', 'nm', titleLine, subLine, ...(r.notes || []).map(([nick, note]) => h('p', 'note', `«${note}» · ${nick}`))),
-      h('div', 'v', String(r.v) + unit, r.small ? h('small', '', r.small) : null),
-      r.chips?.length ? chipList(r.chips, !!r.chips[0][2]) : null);
-    if (hasVoters) li.title = 'Нажми, чтобы показать кто голосовал';
-    li.onclick = ev => { if (!ev.target.closest('button, a')) li.classList.toggle('open'); }; // an open row also shows its full name
-    li.dataset.text = [r.name, r.sub, ...(r.chips || []).map(c => c[0]), ...(r.voters || []), ...(r.notes || []).map(x => x[1]), r.text].join(' ').toLowerCase();
-    li.dataset.voters = r.voters ? '\x1f' + r.voters.join('\x1f') + '\x1f' : '';
-    li.dataset.tie = `${r.v}|${r.pts ?? ''}|${r.votes ?? ''}`; // equal results share a place
-    if (r.gen) li.dataset.gen = r.gen;
-    return li;
-  }));
-  const more = h('button', 'more'); more.type = 'button';
-  more.onclick = () => { c.dataset.all = '1'; applyFilters(); };
-  const c = h('section', wide ? 'card wide' : 'card', h('h3', '', title), sub ? h('small', '', sub) : null, before, list, more);
-  c.id = id;
-  if (!isFree && rows.some(r => 'img' in r)) c.dataset.pics = '1'; // only lists with covers get a podium
-  if (voterAware) c.dataset.voterAware = '1';
-  if (rows.some(r => r.gen)) c.dataset.gens = '1';
-  return c;
-}
-
-const COLORS = ['#FF6FB1', '#C9A3D9', '#8F86A0', '#6E6779', '#4B4553', '#2E2A35'];
-const svg = (tag, attrs, ...kids) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) n.setAttribute(k, attrs[k]); n.append(...kids.filter(Boolean)); return n; };
-const chart = (title, sub, ...body) => h('section', 'chart', h('h3', '', title), sub ? h('small', '', sub) : null, ...body);
-
-function donut(items, top, centre) {
-  const head = items.slice(0, top), rest = items.slice(top).reduce((a, x) => a + x.v, 0);
-  const parts = rest ? [...head, { name: 'Другие', v: rest }] : head, total = parts.reduce((a, x) => a + x.v, 0) || 1, C = 2 * Math.PI * 40;
-  let at = 0;
-  const ring = svg('svg', { viewBox: '0 0 100 100', role: 'img', 'aria-label': parts.map(x => `${x.name} ${Math.round(x.v / total * 100)}%`).join(', ') },
-    svg('circle', { cx: 50, cy: 50, r: 40, fill: 'none', stroke: '#241D2E', 'stroke-width': 14 }),
-    ...parts.map((x, i) => { const len = x.v / total * C, c = svg('circle', { cx: 50, cy: 50, r: 40, fill: 'none', stroke: COLORS[rest && i === parts.length - 1 ? 5 : i % 5], 'stroke-width': 14,
-      'stroke-dasharray': `${Math.max(0, len - 0.8)} ${C}`, 'stroke-dashoffset': -at, transform: 'rotate(-90 50 50)' }, svg('title', {}, `${x.name}: ${x.v}`)); at += len; return c; }),
-    svg('text', { x: 50, y: 56 }, centre));
-  return h('div', 'donut', ring, h('ul', 'legend', ...parts.map((x, i) => { const dot = h('i'); dot.style.background = COLORS[rest && i === parts.length - 1 ? 5 : i % 5];
-    return h('li', '', dot, h('span', '', x.name), h('b', '', Math.round(x.v / total * 100) + '%')); })));
-}
-
-function charts(w) {
-  const out = []; let agree;
-  out.push(chart('Поколения', 'Доля баллов за группы каждого поколения.',
-    donut(w.generations.toSorted((a, b) => b.points - a.points).map(x => ({ name: GENS(x.gen), v: x.points })), 5, String(w.generations.reduce((a, x) => a + x.points, 0)))));
-  out.push(chart('Агентства', 'У чьих артистов больше баллов.', donut(w.agencies.map(x => ({ name: x.name, v: x.points })), 5, String(w.agencies.length))));
-  const noms = w.nominations.filter(n => n.kind !== 'free' && n.top.length && n.respondents >= 3).map(n => ({ n, p: Math.round(n.top[0].votes / n.respondents * 100) })).sort((a, b) => b.p - a.p);
-  const list = (cls, title, xs) => h('div', cls, h('h4', '', title), h('ol', '', ...xs.map(({ n, p }) => {
-    const a = h('a', '', n.title.replace(/\n/g, ' ')); a.href = '#' + n.id;
-    a.onclick = ev => { ev.preventDefault(); goToId(n.id); };
-    return h('li', '', h('div', '', h('b', '', a), h('b', '', p + '%')), h('span', '', `${n.top[0].name}${n.top[0].artist ? ' · ' + n.top[0].artist : ''}`)); })));
-  if (noms.length >= 4) { const k = Math.min(5, Math.floor(noms.length / 2));
-    const c = chart('Где мы согласны', 'Доля анкет, где назван победитель номинации.', h('div', 'agree', list('', 'Единодушно', noms.slice(0, k)), list('low', 'Мнения разошлись', noms.slice(-k).reverse())));
-    c.classList.add('full'); agree = c; }
-  const pts = w.artists.filter(a => a.people >= 2).slice(0, 40);
-  if (pts.length >= 5) {
-    const box = h('div', 'scatter'), devoted = pts.toSorted((a, b) => b.votes / b.people - a.votes / a.people);
-    box.draw = () => {
-      const W = box.clientWidth, H = box.clientHeight; if (!W || !H || W + 'x' + H === box.w) return; box.w = W + 'x' + H;
-      const L = 30, B = 26, maxX = w.forms, maxY = Math.max(2, Math.ceil(Math.max(...pts.map(a => a.votes / a.people))));
-      const X = v => L + v / maxX * (W - L - 10), Y = v => H - B - (v - 1) / (maxY - 1) * (H - B - 18);
-      const placed = [], labels = [];
-      for (const a of [...pts.slice(0, 8), ...devoted.slice(0, 3)]) {
-        if (labels.includes(a)) continue;
-        const x = X(a.people), y = Y(a.votes / a.people), right = x > W * .7, tw = a.name.length * 6.6 + 4, x0 = right ? x - 9 - tw : x + 9;
-        if (x0 < L || x0 + tw > W || placed.some(p => Math.abs(p.y - y) < 14 && p.x0 < x0 + tw && x0 < p.x0 + p.w)) continue;
-        placed.push({ x0, y, w: tw }); labels.push(a); if (labels.length >= (W > 600 ? 8 : 4)) break;
-      }
-      box.replaceChildren(svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': 'Охват и преданность артистов' },
-        svg('line', { x1: L, y1: H - B, x2: W - 10, y2: H - B, stroke: '#3A3148' }), svg('line', { x1: L, y1: 14, x2: L, y2: H - B, stroke: '#3A3148' }),
-        svg('text', { x: W - 10, y: H - 8, 'text-anchor': 'end' }, `сколько человек назвали → (из ${maxX})`),
-        svg('text', { x: 4, y: 9 }, 'раз на человека ↑'),
-        ...[1, maxY].map(v => svg('text', { x: L - 6, y: Y(v) + 3, 'text-anchor': 'end' }, String(v))),
-        ...pts.map(a => svg('circle', { cx: X(a.people), cy: Y(a.votes / a.people), r: 3 + Math.sqrt(a.votes) * .6, fill: a.gen === 5 ? '#FF6FB1' : a.gen === 4 ? '#C9A3D9' : '#6E6779', 'fill-opacity': .8 },
-          svg('title', {}, `${a.name}: ${a.people} чел., ${a.votes} упоминаний`))),
-        ...labels.map(a => { const x = X(a.people), right = x > W * .7;
-          return svg('text', { class: 'lbl', x: right ? x - 9 : x + 9, y: Y(a.votes / a.people) + 4, 'text-anchor': right ? 'end' : 'start' }, a.name); })));
-    };
-    new ResizeObserver(box.draw).observe(box);
-    out.push(chart('Любят все или фанаты', 'Чем правее точка, тем больше людей назвали артиста. Чем выше, тем в большем числе номинаций его называл каждый. Цвет показывает поколение.', box)); out.at(-1).classList.add('wide2');
-  }
-  return agree ? [...out, agree] : out;
-}
-
-function showSection(i, { scroll = true, updateHash = true } = {}) {
-  if (i < 0 || i >= sections.length) return;
-  curIdx = i;
-  const filtering = !!(q.value.trim() || activeVoter); // a filter shows every section with a match, so the nav jumps to the section and keeps the filter
-  if (!filtering) applyFilters();
-  if (scroll) {
-    if (filtering) sections[i].scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
-    else if (app.getBoundingClientRect().top < 76) window.scrollTo({ top: 0, behavior: scrollBehavior() });
-  }
-  if (updateHash && sections[i]) {
-    history.replaceState(null, '', '#' + sections[i].id);
-  }
-  if (window.innerWidth <= 900 && navBtns[i]) {
-    const b = navBtns[i];
-    nav.scrollTo({ left: Math.max(0, b.offsetLeft - nav.clientWidth / 2 + b.offsetWidth / 2), behavior: scrollBehavior() });
-  }
-}
-
-function goToId(id) {
-  const secIdx = sections.findIndex(s => s.id === id);
-  if (secIdx >= 0) return showSection(secIdx);
-  const target = document.getElementById(id);
-  if (target && cardToSection.has(id)) {
-    showSection(cardToSection.get(id), { scroll: false });
-    requestAnimationFrame(() => {
-      target.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
-      target.classList.add('flash');
-      setTimeout(() => target.classList.remove('flash'), 1400);
+// --- the data, ranked once: equal results share a place ---
+function prep(w) {
+  const noms = w.nominations.filter(n => n.top.length).map(n => {
+    let place = 0, prev;
+    const rows = n.top.map((t, i) => {
+      const key = n.kind === 'free' ? i : `${t.points}|${t.votes}`;
+      if (key !== prev) { place = i + 1; prev = key; }
+      const text = [t.name, t.artist, ...(t.voters || []).map(v => v[0]), ...(t.notes || []).map(x => x[1])].join(' ').toLowerCase();
+      return { ...t, place, share: n.respondents ? t.votes / n.respondents : 0, text };
     });
-  }
+    return { ...n, rows, max: Math.max(...rows.map(r => n.ranked ? r.points : r.votes || 0)) || 1, gens: rows.some(r => r.gen), free: n.kind === 'free' };
+  });
+  const cats = [];
+  for (const n of noms) { let c = cats.at(-1); if (!c || c.name !== n.category) cats.push(c = { name: n.category, noms: [] }); c.noms.push(n); }
+  const nicks = Object.keys(w.people).sort((a, b) => w.people[b].answers - w.people[a].answers || a.localeCompare(b, 'ru'));
+  const mine = nick => noms.flatMap(n => n.rows.filter(r => r.voters?.some(v => v[0] === nick)).map(r => ({ n, r, my: r.voters.find(v => v[0] === nick)[1] })));
+  const score = (a, b) => w.matches.find(m => m.pair.includes(a) && m.pair.includes(b));
+  // how often a participant's answers landed in the top 3 of a nomination
+  const taste = nicks.map(nick => { let all = 0, top = 0, win = 0;
+    for (const n of noms) if (!n.free) for (const r of n.rows) if (r.voters.some(v => v[0] === nick)) { all++; if (r.place <= 3) top++; if (r.place === 1) win++; }
+    return { nick, all, top, win, v: all ? top / all : 0 }; }).sort((a, b) => b.v - a.v);
+  const agree = noms.filter(n => !n.free && n.respondents >= 3).map(n => ({ n, v: n.rows[0].votes / n.respondents, tie: n.rows[1]?.place === 1 })).sort((a, b) => b.v - a.v);
+  const answers = Object.values(w.people).reduce((a, p) => a + p.answers, 0);
+  return { w, noms, cats, nicks, mine, score, taste, agree, answers };
+}
+// rows a nomination shows under the search and the generation filter
+const visibleRows = n => n.rows.filter(r => (!S.q || r.text.includes(S.q) || n.title.toLowerCase().includes(S.q)) && (!S.gen || !n.gens || r.gen === S.gen));
+
+// --- shared pieces: bar lists, a stacked bar, a heatmap, a nomination table, a participant's profile ---
+// A bar list: label on the left, value on the right, a thin bar under the label. hl marks the picked participant's rows.
+function bars(items, { max, unit = '', onPick } = {}) {
+  const top = max ?? Math.max(...items.map(x => x.v), 1);
+  return h('ol', 'p-bars', items.map(x => { const li = h('li', x.hl ? 'hl' : '', h('span', 'p-bn', x.n ?? ''), onPick && x.key ? on(at(h('button', 'p-bl', h('b', '', x.label), x.sub ? h('small', '', x.sub) : null), { type: 'button' }), 'click', () => onPick(x.key)) : h('span', 'p-bl', h('b', '', x.label), x.sub ? h('small', '', x.sub) : null),
+    h('span', 'p-bv', x.shown ?? fmt(x.v) + unit), h('i', '', at(h('s'), { style: `width:${Math.max(1.5, x.v / top * 100)}%;${x.color ? 'background:' + x.color : ''}` })));
+    return li; }));
+}
+function stack(parts) {
+  const total = parts.reduce((a, p) => a + p.v, 0) || 1;
+  return h('div', 'p-stack', h('div', 'p-stack-bar', parts.map(p => at(h('i'), { style: `flex:${p.v};background:${p.color}`, title: `${p.label}: ${pct(p.v / total)}` }))),
+    h('ul', 'p-legend', parts.map(p => h('li', '', at(h('i'), { style: 'background:' + p.color }), p.label, h('b', '', pct(p.v / total))))));
+}
+function gensChart(D) { return stack(D.w.generations.toSorted((a, b) => b.gen - a.gen).map(g => ({ label: GENS(g.gen), v: g.points, color: GENC[g.gen] || '#4B4553' }))); }
+function agenciesChart(D, k = 8) { return bars(D.w.agencies.slice(0, k).map((a, i) => ({ n: i + 1, label: a.name, sub: a.list.slice(0, 3).map(x => x[0]).join(', '), v: a.points }))); }
+function tasteChart(D) { return bars(D.taste.map((t, i) => ({ n: i + 1, label: t.nick, sub: `${t.win} ${plural(t.win, 'победа', 'победы', 'побед')} · ${t.top} из ${t.all} в топ-3`, v: t.v * 100, shown: pct(t.v), hl: t.nick === S.voter, key: t.nick })), { max: 100, onPick: nick => set({ voter: nick }) }); }
+function agreeChart(D, onNom, k = 6) {
+  const row = ({ n, v, tie }) => ({ label: n.title.replace(/\n/g, ' '), sub: tie ? 'ничья: ' + n.rows.filter(r => r.place === 1).map(r => r.name).join(', ') : n.rows[0].name + (n.rows[0].artist ? ' · ' + n.rows[0].artist : ''), v: v * 100, shown: pct(v), key: n.id });
+  return h('div', 'p-two', h('div', '', h('h4', 'p-h4', 'Единодушно'), bars(D.agree.slice(0, k).map(row), { max: 100, onPick: onNom })),
+    h('div', '', h('h4', 'p-h4', 'Мнения разошлись'), bars(D.agree.slice(-k).reverse().map(row), { max: 100, onPick: onNom })));
+}
+// Every pair's score in a grid. A pair needs 3 shared artists, an empty cell has fewer.
+function heatmap(D) {
+  const ns = D.nicks.filter(n => D.w.matches.some(m => m.pair.includes(n))), top = Math.max(...D.w.matches.map(m => m.score), 1);
+  const g = at(h('div', 'p-heat'), { style: `grid-template-columns: minmax(5.5rem, 9rem) repeat(${ns.length}, minmax(1.4rem, 2.4rem))` });
+  g.append(h('span'), ...ns.map((_, i) => h('span', 'p-hc', String(i + 1))));
+  ns.forEach((a, i) => { g.append(h('span', 'p-hn' + (a === S.voter ? ' me' : ''), `${i + 1}. ${a}`));
+    ns.forEach(b => { const m = a !== b && D.score(a, b), c = m ? at(h('button', 'p-hx'), { type: 'button', title: `${a} ⇄ ${b}: ${m.score}% · ${m.shared} общих`, 'aria-label': `${a} и ${b}: ${m.score}%` }) : h('span', 'p-hx none');
+      if (m) { c.style.background = `rgba(255,111,177,${0.12 + 0.88 * m.score / top})`; c.textContent = m.score; on(c, 'click', () => set({ voter: a })); } g.append(c); }); });
+  return at(h('div', 'p-heatbox', g), { tabindex: '0', role: 'region', 'aria-label': 'Мэтчи: таблица совпадений' });
+}
+// One nomination as a table: place, answer, two numbers, who voted with their places and notes.
+// The tables are grids of divs so a row can fold on a phone; the roles keep them tables for screen readers.
+const roles = t => { t.setAttribute('role', 'table'); for (const r of t.querySelectorAll(':scope > .p-tr')) { r.setAttribute('role', 'row'); for (const c of r.children) c.setAttribute('role', r.classList.contains('head') ? 'columnheader' : 'cell'); } return t; };
+function nomTable(n, { limit = 10, all = false, onMore } = {}) {
+  const rows = visibleRows(n), cut = all || S.q ? rows.length : limit;
+  if (n.free) return h('ol', 'p-free', rows.slice(0, cut).map(r => { const nick = r.voters[0]?.[0];
+    const img = r.img ? on(at(h('button', 'p-free-img'), { type: 'button', 'aria-label': 'Увеличить фото' }), 'click', () => openImg(r.img, `${nick} · ${r.name}`)) : null; if (img) img.append(pic(r.img, r.name));
+    return h('li', nick === S.voter ? 'hl' : '', img, nick ? nickBtn(nick) : null, h('span', '', linkify(r.name))); }), rows.length > cut ? h('li', '', moreBtn(rows.length - cut, onMore)) : null);
+  const [l1, l2] = n.ranked ? ['Баллы', 'Голоса'] : ['Голоса', 'Доля'];
+  return roles(h('div', 'p-table', h('div', 'p-tr head', h('span', 'p-tn', '#'), h('span', '', 'Ответ'), h('span', 'p-t1', l1), h('span', 'p-t2', l2), h('span', '', 'Кто голосовал')),
+    rows.slice(0, cut).map(r => { const notes = new Map(r.notes || []);
+      return h('div', 'p-tr' + (r.place === 1 && n.rows.filter(x => x.place === 1).length === 1 ? ' win' : '') + (S.voter && r.voters.some(v => v[0] === S.voter) ? ' hl' : ''),
+        h('span', 'p-tn', String(r.place)), h('span', 'p-tname', h('b', '', r.name), r.artist ? h('span', '', r.artist) : null, gen(r.gen)),
+        at(h('span', 'p-t1', n.ranked ? fmt(r.points) : String(r.votes)), { 'data-u': n.ranked ? '' : ' гол.' }), at(h('span', 'p-t2', n.ranked ? `${r.votes}` : pct(r.share)), { 'data-u': n.ranked ? ' гол.' : '' }),
+        h('span', 'p-who', r.voters.map(([nick, place]) => h('span', '', nickBtn(nick, n.ranked ? place : null), notes.has(nick) ? h('q', '', notes.get(nick)) : null)))); }),
+    rows.length > cut ? moreBtn(rows.length - cut, onMore) : null, !rows.length ? h('p', 'p-faint', 'Нет ответов под фильтр.') : null));
+}
+const moreBtn = (k, f) => on(at(h('button', 'p-more', `Показать ещё ${k}`), { type: 'button' }), 'click', f);
+function artistsTable(D, kind, { limit = 15, all, onMore } = {}) {
+  const list = (kind === 'idols' ? D.w.idols : D.w.artists).filter(a => (!S.gen || a.gen === S.gen) && (!S.q || [a.name, a.agency, a.group].join(' ').toLowerCase().includes(S.q)));
+  const cut = all || S.q ? list.length : limit;
+  return roles(h('div', 'p-table art', h('div', 'p-tr head', h('span', 'p-tn', '#'), h('span', '', kind === 'idols' ? 'Айдолка' : 'Артист'), h('span', 'p-t1', 'Баллы'), h('span', 'p-t2', 'Людей'), h('span', '', 'Чаще всего в номинациях')),
+    list.slice(0, cut).map((a, i) => h('div', 'p-tr' + (i === 0 ? ' win' : '') + (S.voter && a.by?.[S.voter] ? ' hl' : ''), h('span', 'p-tn', String(i + 1)),
+      h('span', 'p-tname', h('b', '', a.name), h('span', '', kind === 'idols' ? a.group : a.agency || ''), gen(a.gen)), h('span', 'p-t1', fmt(a.points)),
+      h('span', 'p-t2', String(a.people ?? a.voters.length)), h('span', 'p-who p-cats', a.cats.slice(0, 4).map(([c, k]) => h('span', '', c, h('b', '', ' ' + k)))))),
+    list.length > cut ? moreBtn(list.length - cut, onMore) : null));
+}
+// A participant: the numbers, closest people, favourite artists, and every answer with where it ended up.
+function profile(D, nick, { onNom } = {}) {
+  const p = D.w.people[nick], mine = D.mine(nick), others = D.nicks.filter(x => x !== nick).map(x => ({ x, m: D.score(nick, x) })).filter(o => o.m).sort((a, b) => b.m.score - a.m.score);
+  const favs = D.w.artists.filter(a => a.by?.[nick]).map(a => ({ label: a.name, sub: a.by[nick][1].slice(0, 3).map(c => c[0]).join(', '), v: a.by[nick][0], color: GENC[a.gen] })).sort((a, b) => b.v - a.v).slice(0, 8);
+  const t = D.taste.find(x => x.nick === nick);
+  return h('div', 'p-profile',
+    h('div', 'p-kpis', kpi(p.answers, plural(p.answers, 'ответ', 'ответа', 'ответов')), kpi(`${p.noms}/${D.w.nominations.length}`, 'номинаций'),
+      kpi(pct(p.answers ? p.own.length / p.answers : 0), 'не назвал никто другой'), t ? kpi(pct(t.v), 'ответов в топ-3') : null, t ? kpi(t.win, plural(t.win, 'победа', 'победы', 'побед')) : null),
+    h('div', 'p-two', h('div', '', h('h4', 'p-h4', 'Ближе всех по вкусу'), others.length ? bars(others.slice(0, 6).map(o => ({ label: o.x, sub: `${o.m.shared} общих артистов · ${o.m.same} одинаковых ответов`, v: o.m.score, shown: o.m.score + '%', key: o.x })), { max: 100, onPick: x => set({ voter: x }) }) : h('p', 'p-faint', 'Нет пар от 3 общих артистов.')),
+      h('div', '', h('h4', 'p-h4', 'Любимые артисты'), bars(favs, { unit: '' }))),
+    h('h4', 'p-h4', 'Все ответы'),
+    roles(h('div', 'p-table mine', h('div', 'p-tr head', h('span', '', 'Номинация'), h('span', '', 'Ответ'), h('span', 'p-t3', 'Место в анкете'), h('span', 'p-t1', 'Баллов дал'), h('span', 'p-t2', 'Место в итоге')),
+      mine.filter(({ r, n }) => !S.q || r.text.includes(S.q) || n.title.toLowerCase().includes(S.q)).map(({ n, r, my }) => {
+        const nom = onNom ? on(at(h('button', 'p-tnom pick', n.title.replace(/\n/g, ' ')), { type: 'button', role: 'cell' }), 'click', () => onNom(n.id)) : h('span', 'p-tnom', n.title.replace(/\n/g, ' '));
+        const only = !n.free && r.votes === 1;
+        return h('div', 'p-tr' + (r.place === 1 && !n.free ? ' win' : ''), nom, h('span', 'p-tname', h('b', '', linkify(r.name)), r.artist ? h('span', '', r.artist) : null, only ? h('span', 'p-tag', 'больше никто') : null),
+          n.ranked ? at(h('span', 'p-t3', '#' + my), { 'data-u': ' в анкете' }) : h('span', 'p-t3'), n.ranked ? at(h('span', 'p-t1', String(placePoints(my, n.slots))), { title: `из ${fmt(r.points)} у ответа`, 'data-u': ' б.' }) : h('span', 'p-t1'), n.free ? h('span', 'p-t2') : at(h('span', 'p-t2', `${r.place} из ${n.rows.length}`), { 'data-u': ' в итоге' })); }))));
+}
+const placePoints = (place, slots) => 100 - Math.floor(50 * (place - 1) / slots); // wrapped.place_points with a 1-based place
+const kpi = (v, label) => h('div', 'p-kpi', h('b', '', String(v)), h('span', '', label));
+const overviewKpis = D => h('div', 'p-kpis', kpi(D.w.forms, plural(D.w.forms, 'анкета', 'анкеты', 'анкет')), kpi(fmt(D.answers), 'ответов'), kpi(D.noms.length, 'номинаций'), kpi(D.w.artists.length, 'артистов'),
+  kpi(pct(D.agree.reduce((a, x) => a + x.v, 0) / (D.agree.length || 1)), 'в среднем за победителя'));
+const searchBox = () => { const i = at(h('input', 'p-search'), { type: 'search', placeholder: 'Найти ответ или ник', 'aria-label': 'Поиск', autocapitalize: 'none', spellcheck: 'false' }); i.value = S.q;
+  return on(i, 'input', () => set({ q: i.value.trim().toLowerCase() })); };
+const voterSelect = D => { const s = at(h('select', 'p-select'), { 'aria-label': 'Участник' }); s.append(h('option', '', 'Все участники'), ...D.nicks.map(n => at(h('option', '', n), { value: n })));
+  s.value = S.voter || 'Все участники'; return on(s, 'change', () => set({ voter: s.value === 'Все участники' ? null : s.value })); };
+const genSeg = D => { const gs = D.w.generations.map(g => g.gen).sort((a, b) => b - a);
+  return h('div', 'p-seg', [0, ...gs].map(g => on(at(h('button', '', g ? GENS(g).slice(0, -4) : 'Все gen'), { type: 'button', 'aria-pressed': String(S.gen === g), title: g ? GENS(g) : 'Все поколения' }), 'click', () => set({ gen: g })))); };
+const links = () => h('nav', 'p-links', at(h('a', '', 'Анкеты'), { href: ADM ? `/admin/${ADM}` : '/forms' }), at(h('a', '', '← Истории'), { href: ADM ? `/admin/${ADM}/wrapped` : '/wrapped' }));
+const logo = () => at(h('a', 'p-logo', 'kpopmaxxing ', h('em', '', '2026')), { href: '/' });
+// Where scroll-state queries are missing (Safari, Firefox), a scroll listener hides the bar instead.
+function hideOnScroll(bar) {
+  if (CSS.supports('container-type', 'scroll-state')) return bar;
+  let lastY = scrollY;
+  addEventListener('scroll', () => { const y = Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight)); if (y === lastY) return;
+    bar.classList.toggle('is-hidden', y > lastY && y > bar.offsetHeight); lastY = y; }, { passive: true });
+  return bar;
 }
 
-function applyFilters() {
-  const s = q.value.trim().toLowerCase(), v = activeVoter;
-  const filtering = !!(s || v);
-  document.body.classList.toggle('voter-filter', !!v);
-  app.querySelectorAll('.chart').forEach(c => { c.hidden = filtering; });
-  if (bannerEl) {
-    bannerEl.hidden = !v && !s;
-    if (v) {
-      bannerEl.querySelector('.banner-text').replaceChildren('Показаны ответы участника ', h('strong', '', v), s ? ` (поиск «${q.value.trim()}»)` : '');
-      const p = profiles.get(v), m = p?.match, other = m?.pair.find(x => x !== v);
-      const mate = other && h('button', 'vchip', other); if (mate) { mate.type = 'button'; mate.onclick = () => setVoter(other); }
-      profileEl.replaceChildren(...(p ? [h('div', '', h('b', '', String(p.answers)), plural(p.answers, 'ответ', 'ответа', 'ответов')),
-        h('div', '', h('b', '', `${p.noms}/${p.total}`), 'номинаций'),
-        h('div', '', h('b', '', (p.answers ? Math.round(p.own.length / p.answers * 100) : 0) + '%'), 'не назвал никто другой'),
-        m ? h('div', '', 'Лучший мэтч ', mate, ` ${m.shared} ${plural(m.shared, 'общий артист', 'общих артиста', 'общих артистов')} · ${m.score}%`) : null] : []));
-    } else if (s) {
-      profileEl.replaceChildren();
-      bannerEl.querySelector('.banner-text').replaceChildren('Поиск по всем разделам: ', h('strong', '', `«${q.value.trim()}»`));
+// --- the page ---
+function page(D) {
+  const all = new Set();
+  const top = hideOnScroll(h('div', 'a-top p-hide')), wrap = h('div', 'a-wrap'), toc = at(h('nav', 'a-toc'), { 'aria-label': 'Содержание' }), main = h('main', '');
+  document.body.prepend(top, wrap); wrap.append(toc, main);
+  const jump = at(h('select', 'p-select a-jump'), { 'aria-label': 'Перейти к разделу' });
+  on(jump, 'change', () => { document.getElementById('a-' + jump.value)?.scrollIntoView(); jump.selectedIndex = 0; });
+  const q = searchBox(), vs = voterSelect(D), gs = genSeg(D), gens = [0, ...D.w.generations.map(g => g.gen).sort((a, b) => b - a)];
+  top.append(h('div', 'a-bar', logo(), q, vs, gs, links(), jump));
+  const bar = () => { vs.value = S.voter || 'Все участники'; [...gs.children].forEach((b, i) => b.setAttribute('aria-pressed', String(S.gen === gens[i])));
+    for (const x of [gs, jump]) { x.classList.toggle('is-off', !!S.voter); x.inert = !!S.voter; } };
+  const sec = (id, title, meta, body) => { const s = at(h('section', 'a-sec', h('h3', '', title), meta ? h('p', 'a-meta', meta) : null, body), { id: 'a-' + id, tabindex: '-1' }); return s; };
+  const goNom = id => { set({ voter: null }); requestAnimationFrame(() => document.getElementById('a-' + id)?.scrollIntoView()); };
+  redraw = () => {
+    bar();
+    if (S.voter) { toc.replaceChildren(); main.replaceChildren(h('div', 'a-pf', h('h2', '', S.voter), on(at(h('button', '', '× Все участники'), { type: 'button' }), 'click', () => set({ voter: null }))), profile(D, S.voter, { onNom: goNom })); scrollTo(0, 0); return; }
+    const parts = [], tocParts = [], opts = [at(h('option', '', 'Перейти к…'), { disabled: '', selected: '' })];
+    const add = (group, id, title, meta, body, hide) => { if (hide) return; parts.push(sec(id, title, meta, body)); tocParts.push([group, id, title]); };
+    const redo = id => () => { all.add(id); redraw(); };
+    if (!S.q) {
+      parts.push(h('h2', 'a-h2', 'Обзор'));
+      add('Обзор', 'kpi', 'Коротко', null, overviewKpis(D));
+      add('Обзор', 'agree', 'Где мы согласны', 'Доля анкет, где назван победитель номинации. Клик открывает номинацию.', agreeChart(D, goNom));
+      add('Обзор', 'gens', 'Поколения', 'Доля баллов за группы каждого поколения.', gensChart(D));
+      add('Обзор', 'agencies', 'Агентства', 'Баллы за артистов агентства.', agenciesChart(D, all.has('agencies') ? 99 : 8));
+      add('Обзор', 'taste', 'Мейнстрим или андеграунд', 'Доля ответов участника, попавших в топ-3 номинации. Клик открывает профиль.', tasteChart(D));
+      add('Обзор', 'matches', 'Мэтчи', 'Совпадение вкусов пары, в процентах. Пустая клетка: меньше 3 общих артистов. Клик открывает профиль строки.', heatmap(D));
     }
-  }
-  document.querySelectorAll('.vpill').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.nick || null) === v)));
-  document.querySelectorAll('.vchip').forEach(b => b.classList.toggle('me', b.dataset.nick === v));
-  navBtns.forEach((b, j) => {
-    const on = !filtering && j === curIdx;
-    b.classList.toggle('on', on);
-    b.setAttribute('aria-current', on ? 'page' : 'false');
-  });
-
-  let visibleGroups = 0;
-  app.querySelectorAll('.card').forEach(c => {
-    if (v && !c.dataset.voterAware) { c.hidden = true; return; }
-    const genOn = activeGen !== '0' && c.dataset.gens; // the generation filter skips cards whose rows have no generation
-    const pod = view === 'podium' && c.dataset.pics, limit = filtering || genOn || c.dataset.all ? Infinity : pod ? 15 : 10;
-    let idx = 0, place = 0, tie;
-    c.querySelectorAll('.rows > li').forEach(li => {
-      const hit = (!s || li.dataset.text.includes(s)) && (!v || li.dataset.voters.includes('\x1f' + v + '\x1f')) && (!genOn || li.dataset.gen === activeGen);
-      li.hidden = !hit;
-      li.classList.remove('pod', 'pod1', 'cut');
-      if (!hit) return;
-      idx++;
-      if (li.dataset.tie !== tie) { place = idx; tie = li.dataset.tie; }
-      li.classList.toggle('pod', !!pod && idx <= 3);
-      li.classList.toggle('pod1', !!pod && idx === 1);
-      li.classList.toggle('cut', idx > limit);
-      const num = li.querySelector('.n');
-      if (num) num.textContent = place;
-    });
-    c.hidden = !idx;
-    const more = c.querySelector(':scope > .more');
-    if (more) { more.hidden = idx <= limit; more.textContent = `Показать ещё ${idx - limit}`; }
-  });
-
-  sections.forEach((g, idx) => {
-    if (!filtering) {
-      g.hidden = idx !== curIdx;
-    } else {
-      const hasVisible = !!g.querySelector('.card:not([hidden]), .chart:not([hidden])');
-      g.hidden = !hasVisible;
+    parts.push(h('h2', 'a-h2', 'Рейтинги'));
+    add('Рейтинги', 'artists', 'Группы и артисты', 'Баллы за все упоминания. Айдолка засчитывается своей группе.', artistsTable(D, 'artists', { all: all.has('artists'), onMore: redo('artists') }));
+    add('Рейтинги', 'idols', 'Айдолки', 'Баллы из номинаций про одну айдолку.', artistsTable(D, 'idols', { all: all.has('idols'), onMore: redo('idols') }));
+    for (const c of D.cats) {
+      const vis = c.noms.filter(n => visibleRows(n).length);
+      if (!vis.length) continue;
+      parts.push(h('h2', 'a-h2', c.name));
+      for (const n of vis) add(c.name, n.id, n.title.replace(/\n/g, ' '), n.free ? `${n.rows.length} ${plural(n.rows.length, 'ответ', 'ответа', 'ответов')}` : `${n.respondents} ${plural(n.respondents, 'анкета', 'анкеты', 'анкет')} · ${n.rows.length} ${plural(n.rows.length, 'ответ', 'ответа', 'ответов')}`,
+        nomTable(n, { all: all.has(n.id), onMore: redo(n.id) }));
     }
-    if (!g.hidden) visibleGroups++;
-    navBtns[idx].disabled = filtering && g.hidden; // nothing of this participant or search there
-    const pager = g.querySelector('.pager');
-    if (pager) pager.hidden = filtering;
-  });
-
-  if (emptyEl) emptyEl.hidden = visibleGroups > 0;
-  if (genBox) genBox.hidden = !app.querySelector('.group:not([hidden]) .card[data-gens]'); // no dead buttons where no list knows generations
-}
-
-function setVoter(nick) {
-  activeVoter = nick || null;
-  for (const [id, make] of ownCards) document.getElementById(id)?.replaceWith(make(activeVoter));
-  applyFilters();
-  if (activeVoter && app.getBoundingClientRect().top < 76) window.scrollTo({ top: 0, behavior: scrollBehavior() });
-}
-
-// Buttons that keep only the rows of one generation in every card that knows generations
-function genFilter(w) {
-  const gens = [...new Set(w.artists.map(a => a.gen).filter(Boolean))].sort((a, b) => b - a);
-  const box = h('div', 'filters', h('span', '', 'Поколение'), ...[0, ...gens].map(g => { const b = h('button', '', g ? GENS(g) : 'Все'); b.type = 'button'; b.dataset.g = g; b.setAttribute('aria-pressed', String(String(g) === activeGen)); return b; }));
-  box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Фильтр по поколению'); genBox = box;
-  box.onclick = e => {
-    const b = e.target.closest('button'); if (!b) return;
-    box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    activeGen = b.dataset.g;
-    applyFilters();
+    if (S.q && !tocParts.some(([, id]) => !['artists', 'idols'].includes(id))) parts.push(h('p', 'p-faint', 'Больше ничего не найдено.'));
+    main.replaceChildren(...parts);
+    let last; toc.replaceChildren(...tocParts.flatMap(([g, id, t]) => { const a = at(h('a', '', t), { href: '#a-' + id }); a.dataset.id = id; const head = g !== last ? h('b', '', g) : null; last = g; return head ? [head, a] : [a]; }));
+    jump.replaceChildren(...opts, ...tocParts.map(([g, id, t]) => at(h('option', '', `${g} · ${t}`), { value: id })));
+    spy();
   };
-  return box;
+  // scroll-target-group picks the next section when sections are short, so the current one is the last whose top passed the bar
+  let pin, cur;
+  const mark = a => { if (a === cur) return; cur = a; for (const x of toc.querySelectorAll('a')) x.setAttribute('aria-current', String(x === a)); a?.scrollIntoView({ block: 'nearest' }); };
+  const spy = () => { if (pin?.isConnected) return mark(pin); let id; for (const s of main.querySelectorAll('.a-sec')) if (!id || s.getBoundingClientRect().top < 120) id = s.id.slice(2); else break;
+    mark(id && toc.querySelector(`a[data-id="${id}"]`)); };
+  on(toc, 'click', e => { const a = e.target.closest('a'); if (a) { pin = a; mark(a); } }); // a section near the end cannot reach the top, so the clicked link stays lit
+  for (const ev of ['wheel', 'touchstart', 'keydown']) addEventListener(ev, () => { pin = null; }, { passive: true });
+  let raf; addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(spy); }, { passive: true });
+  redraw();
 }
-
-// How often a participant's answers landed in a nomination's top 3, from the most mainstream to the most niche
-function taste(w) {
-  const by = new Map();
-  for (const n of w.nominations) if (n.kind !== 'free') n.top.forEach((t, i) => t.voters.forEach(([nick]) => {
-    const p = by.get(nick) || by.set(nick, { all: 0, top: 0, win: 0 }).get(nick);
-    p.all++; if (i < 3) p.top++; if (i === 0) p.win++; // shortcut: ties for 3rd place count by list order
-  }));
-  const rows = [...by].map(([nick, p]) => { const own = w.people[nick]?.own.length || 0, all = w.people[nick]?.answers || p.all;
-    return { nick, name: nick, v: Math.round(p.top / p.all * 100), sub: `${p.win} ${plural(p.win, 'победа', 'победы', 'побед')} · ${Math.round(own / all * 100)}% уникальных`,
-      small: `${p.top} из ${p.all}`, voters: [nick] }; }).sort((a, b) => b.v - a.v || a.nick.localeCompare(b.nick, 'ru'));
-  return card('taste', 'Мейнстрим или андеграунд', 'Доля ответов, попавших в топ-3 номинации. Победы: ответ занял первое место. Уникальные: больше никто так не ответил.', rows, { unit: '%', voterAware: true });
-}
-
-function render(w) {
-  app.replaceChildren();
-  nav.replaceChildren();
-  votersBar.replaceChildren();
-  sections = []; navBtns = []; cardToSection = new Map();
-
-  if (ADMIN) app.append(h('p', 'preview', 'Предпросмотр для админа: живые цифры, без исключённых анкет.'));
-
-  app.append(h('div', 'top-info',
-    h('details', 'about', h('summary', '', `${w.forms} ${plural(w.forms, 'анкета', 'анкеты', 'анкет')} · как считали`),
-      h('p', '', 'Баллы: в рейтинге первое место даёт 100, последнее около 50 (в топ-5 это 100, 90, 80, 70, 60), ответ в номинации без мест тоже 100. Так одно первое место проигрывает двум последним, а при равных баллах решает число голосов. ' +
-        'Артисты, айдолки, поколения и агентства складывают баллы всех упоминаний, кроме Потери, Позора и Флопа года. ' +
-        'Клик по любому нику отфильтрует ответы этого участника. Поколение считаем по году дебюта: 4th gen с 2018, 5th gen с 2023.')),
-    genFilter(w)));
-
-  const resetBtn = h('button', '', 'Сбросить');
-  resetBtn.type = 'button';
-  resetBtn.onclick = () => { q.value = ''; setVoter(null); };
-  profileEl = h('div', 'profile');
-  bannerEl = h('div', 'filter-banner', h('span', 'banner-text', ''), resetBtn, profileEl);
-  bannerEl.hidden = true;
-  app.append(bannerEl);
-
-  // Collect participants across all nominations for the sidebar filter
-  const voterCounts = new Map();
-  for (const n of w.nominations) {
-    const seenInNom = new Set();
-    for (const t of n.top) for (const [nick] of t.voters) seenInNom.add(nick);
-    for (const nick of seenInNom) voterCounts.set(nick, (voterCounts.get(nick) || 0) + 1);
-  }
-  // A participant's plate shows answers, nominations, answers nobody else gave and the closest match
-  profiles = new Map(Object.entries(w.people).map(([nick, p]) => [nick, { ...p, total: w.nominations.length, match: w.matches.find(m => m.pair.includes(nick)) }])); // matches come closest first
-  const voterList = [...voterCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ru'));
-  if (voterList.length) {
-    const allPill = h('button', 'vpill', h('span', '', 'Все'), h('small', '', String(w.forms)));
-    allPill.type = 'button'; allPill.setAttribute('aria-pressed', 'true');
-    allPill.onclick = () => setVoter(null);
-    votersBar.append(allPill, ...voterList.map(([nick, cnt]) => {
-      const b = h('button', 'vpill', h('span', '', nick), h('small', '', String(cnt)));
-      b.type = 'button'; b.dataset.nick = nick; b.setAttribute('aria-pressed', 'false');
-      b.onclick = () => setVoter(activeVoter === nick ? null : nick);
-      return b;
-    }));
-  } else {
-    votersLabel.hidden = true;
-    votersBar.hidden = true;
-  }
-
-  const rawGroups = [];
-  const addGroup = (id, title, subtitle, cards, isOv = false) => {
-    rawGroups.push({ id, title, subtitle, cards, isOv });
-  };
-
-  // With a participant picked, artists and idols show that participant's own points and nominations, in their own order
-  const mine = (list, v) => v ? list.filter(a => a.by?.[v]).map(a => ({ ...a, own: a.by[v] })).sort((a, b) => b.own[0] - a.own[0]) : list;
-  const arts = v => card('artists', 'Группы и артисты', v ? `Баллы, которые дал(а) ${v}, и в каких номинациях. Без фильтра здесь общие баллы.` : 'Баллы за все упоминания в номинациях про артистов. Айдолка засчитывается своей группе.',
-    mine(w.artists, v).map(a => ({ name: a.name, sub: a.agency || '', img: a.img, gen: a.gen, v: a.own ? a.own[0] : a.points, small: a.own ? `из ${a.points} у всех` : `${a.people} чел. · ${a.votes} упом.`, chips: a.own ? a.own[1] : a.cats, voters: a.voters })),
-    { wide: true, unit: ' б.', voterAware: true });
-  const idols = v => card('idols', 'Айдолки', v ? `Баллы, которые дал(а) ${v}, и в каких номинациях. Без фильтра здесь общие баллы.` : 'Баллы из номинаций про одну айдолку: самая-самая, звания, скиллы, биаски. Только те, кто есть в базе.',
-    mine(w.idols, v).map(a => ({ name: a.name, sub: a.group, img: a.img, gen: a.gen, v: a.own ? a.own[0] : a.points, small: a.own ? `из ${a.points} у всех` : `${a.voters.length} чел. · ${a.votes} гол.`, chips: a.own ? a.own[1] : a.cats, voters: a.voters })),
-    { voterAware: true, unit: ' б.' });
-  ownCards = [['artists', arts], ['idols', idols]];
-
-  const g = Object.fromEntries(w.generations.map(x => [x.gen, x])), g5 = g[5] || { points: 0, artists: 0 }, g4 = g[4] || { points: 0, artists: 0 };
-  const vs = (x, label, win) => h('div', win ? 'win' : '', h('span', '', label), h('b', '', `${x.points} б.`), h('span', '', `${x.artists} ${plural(x.artists, 'группа', 'группы', 'групп')} · ${x.artists ? Math.round(x.points / x.artists) : 0} на группу`));
-
-  const ovCharts = charts(w);
-  addGroup('overview', 'Обзор', 'Общая картина по поколениям, агентствам и согласию', ovCharts, true);
-  addGroup('common', 'Общее', 'Сводные рейтинги артистов, айдолок, поколений, агентств и мэтчей', [
-    arts(null),
-    idols(null),
-    card('gens', 'Поколения', 'Баллы всех групп поколения, вместе и в среднем на группу.', w.generations.map(x => ({ name: GENS(x.gen), v: x.points, small: `${x.artists} гр. · ${Math.round(x.points / x.artists)} на группу`, chips: x.list })),
-      { unit: ' б.', before: h('div', 'vs', vs(g5, '5th gen', g5.points >= g4.points), vs(g4, '4th gen', g4.points > g5.points)) }),
-    card('agencies', 'Агентства', 'Баллы за группы и артистов по их агентствам.', w.agencies.map(x => ({ name: x.name, img: x.img, v: x.points, small: `${x.artists} гр.`, chips: x.list })), { unit: ' б.' }),
-    taste(w),
-    card('matches', 'Мэтчи', 'Оценка показывает долю общего среди всех артистов и ответов двоих. Под парой: сколько у них общих артистов и одинаковых ответов. В пару попадают от 3 общих артистов.',
-      w.matches.map(m => ({ name: m.pair.join(' ⇄ '), v: m.score, sub: `${m.shared} ${plural(m.shared, 'общий', 'общих', 'общих')} · ${m.same} ${plural(m.same, 'одинаковый', 'одинаковых', 'одинаковых')}`, chips: m.names.map(n => [n, '']), voters: m.pair, text: m.pair.join(' ') })),
-      { unit: '%', voterAware: true }),
-  ]);
-
-  const byCat = new Map();
-  for (const n of w.nominations) if (n.top.length) (byCat.get(n.category) || byCat.set(n.category, []).get(n.category)).push(n);
-  [...byCat].forEach(([cat, ns], k) => addGroup('cat' + k, cat, `${ns.length} ${plural(ns.length, 'номинация', 'номинации', 'номинаций')}`, ns.map(n => {
-    if (n.kind === 'free') {
-      return card(n.id, n.title, `${n.top.length} ${plural(n.top.length, 'ответ', 'ответа', 'ответов')}`,
-        n.top.map(t => ({ name: t.name, img: t.img, nick: t.voters[0]?.[0] || 'без ника' })),
-        { isFree: true, voterAware: true });
-    }
-    const ranked = n.ranked;
-    return card(n.id, n.title, `${n.respondents} ${plural(n.respondents, 'анкета', 'анкеты', 'анкет')} · ${n.top.length} ${plural(n.top.length, 'ответ', 'ответа', 'ответов')}`,
-      n.top.map(t => ({ name: t.name, sub: t.artist, img: t.img, gen: t.gen, v: ranked ? t.points : t.votes, pts: t.points, votes: t.votes, small: ranked ? `${t.votes} ${plural(t.votes, 'голос', 'голоса', 'голосов')}` : `${Math.round(t.votes / n.respondents * 100)}%`,
-        chips: t.voters.map(([nick, place]) => [nick, ranked ? '#' + place : '', true]), voters: t.voters.map(([nick]) => nick), notes: t.notes })),
-      { voterAware: true, unit: ranked ? ' б.' : '' });
-  })));
-
-  const total = rawGroups.length;
-  rawGroups.forEach((gr, i) => {
-    const head = h('div', 'cat-head', h('b', '', `${pad(i + 1)} / ${pad(total)}`), h('h2', '', gr.title), h('small', '', gr.subtitle));
-    const grid = gr.isOv
-      ? h('div', 'cards ov', ...gr.cards)
-      : h('div', 'cards', ...gr.cards);
-    const pager = h('div', 'pager',
-      i > 0 ? (() => { const b = h('button', 'prev', '← ' + rawGroups[i - 1].title); b.type = 'button'; b.onclick = () => showSection(i - 1); return b; })() : h('span'),
-      i < total - 1 ? (() => { const b = h('button', 'next', rawGroups[i + 1].title + ' →'); b.type = 'button'; b.onclick = () => showSection(i + 1); return b; })() : null);
-    const sec = h('section', 'group', head, grid, pager);
-    sec.id = gr.id; sec.tabIndex = -1;
-    gr.cards.forEach(c => { if (c.id) cardToSection.set(c.id, i); });
-
-    const navBtn = h('button', 'cat', h('b', '', pad(i + 1)), h('span', '', gr.title), h('small', '', String(gr.cards.length)));
-    navBtn.type = 'button';
-    navBtn.onclick = () => showSection(i);
-
-    sections.push(sec);
-    navBtns.push(navBtn);
-    nav.append(navBtn);
-    app.append(sec);
-  });
-
-  emptyEl = h('p', 'empty-state', 'Ничего не найдено. Попробуй другой запрос или сбрось фильтр.');
-  emptyEl.hidden = true;
-  app.append(emptyEl);
-  side.hidden = false;
-
-  const initialHash = location.hash.slice(1);
-  if (initialHash) goToId(initialHash);
-  else showSection(0, { scroll: false, updateHash: false });
-}
-
-q.oninput = applyFilters;
-addEventListener('hashchange', () => {
-  const id = location.hash.slice(1);
-  if (id) goToId(id);
-});
 
 // no-cache, because a copy the browser kept from before a reopened deadline would show stale results
-fetch(ADMIN ? `/api/admin/${ADMIN}/wrapped` : '/api/wrapped', { cache: 'no-cache' }).then(async r => {
-  if (r.status === 403) { const a = h('a', '', 'На главную'); a.href = '/'; return app.replaceChildren(h('h2', '', 'Итоги ', h('em', '', 'скоро')), h('p', 'muted', 'Подробные данные откроются вместе с итогами. '), a); }
+fetch(ADM ? `/api/admin/${ADM}/wrapped` : '/api/wrapped', { cache: 'no-cache' }).then(async r => {
+  const loading = document.getElementById('loading');
+  if (r.status === 403) return loading.replaceChildren('Подробные данные откроются вместе с итогами. ', at(h('a', 'p-link', 'На главную'), { href: '/' }));
   if (!r.ok) throw new Error(r.status);
-  render(await r.json());
-}).catch(e => (clientError('load: ' + e), app.replaceChildren(h('p', 'muted', 'Не удалось загрузить итоги, обнови страницу. ' + e))));
+  const w = await r.json();
+  loading.remove();
+  page(prep(w));
+}).catch(e => { clientError('load: ' + e); document.getElementById('loading').textContent = 'Не удалось загрузить итоги, обнови страницу. ' + e; });
