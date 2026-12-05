@@ -26,7 +26,10 @@ with forms_db() as _c:
                                            mime TEXT NOT NULL, data BLOB NOT NULL, src TEXT, PRIMARY KEY (form, slot));
         -- Every change to a form, to find out later who changed what and when
         CREATE TABLE IF NOT EXISTS log (ts REAL NOT NULL, form TEXT NOT NULL, who TEXT NOT NULL, what TEXT NOT NULL, detail TEXT NOT NULL);
-        CREATE INDEX IF NOT EXISTS log_form ON log (form, ts);''')
+        CREATE INDEX IF NOT EXISTS log_form ON log (form, ts);
+        -- A deleted form and its pictures move here, so a click by mistake can be undone by moving them back. The time is in log.
+        CREATE TABLE IF NOT EXISTS deleted_forms AS SELECT * FROM forms WHERE 0;
+        CREATE TABLE IF NOT EXISTS deleted_images AS SELECT * FROM images WHERE 0;''')
 def log(c, form, request, what, **detail):  # who is the admin (by header or url) or the form's owner, the only two who can change a form
     who = 'admin' if request == 'admin' or request and is_admin(request.headers.get('x-admin') or '') else 'user'
     c.execute('INSERT INTO log VALUES (?, ?, ?, ?, ?)', (time.time(), form, who, what, json.dumps(detail, ensure_ascii=False)))
@@ -37,11 +40,13 @@ version = lambda state: hashlib.sha1(state.encode()).hexdigest()[:16]  # of the 
 def image(row):  # turns an images row (mime, data, src) into (mime, bytes)
     return (sniff(data := cover(row[2]) or b""), data) if row[2] else row[:2]
 
-def admin_forms():
+def admin_forms(gone=False):  # gone lists the deleted forms instead, each with the time it was deleted
+    t = 'deleted_' if gone else ''
     with forms_db() as c:
-        imgs = collections.Counter(f for f, in c.execute('SELECT form FROM images'))
-        return [{'id': fid, 'created': cr, 'updated': up, 'excluded': bool(ex), 'images': imgs[fid], **json.loads(st)}
-                for fid, st, cr, up, ex in c.execute('SELECT id, state, created, updated, excluded FROM forms ORDER BY created')]
+        imgs = collections.Counter(f for f, in c.execute(f'SELECT form FROM {t}images'))
+        dels = dict(c.execute("SELECT form, max(ts) FROM log WHERE what = 'delete' GROUP BY form")) if gone else {}
+        return [{'id': fid, 'created': cr, 'updated': up, 'excluded': bool(ex), 'images': imgs[fid], **({'deleted': dels.get(fid) or up} if gone else {}), **json.loads(st)}
+                for fid, st, cr, up, ex in c.execute(f'SELECT id, state, created, updated, excluded FROM {t}forms ORDER BY created')]
 
 def public_forms():
     return [{k: v for k, v in f.items() if k != 'excluded'} for f in admin_forms()
