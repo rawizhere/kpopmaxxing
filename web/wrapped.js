@@ -43,23 +43,24 @@ function build(w) {
   const ring = (p, inner) => { const r = h('div', 'ring', inner); r.style.setProperty('--p', p); return r; };
 
   // Rankings. Every list gets its own chart, so the four music slides do not look the same.
+  const place = (items, i) => 1 + items.findIndex(x => x.v === items[i].v); // a tie shares the place, like the details page
   const it = (t, sub) => ({ name: t.name, sub, v: t.votes, say: votes(t.votes), img: t.img });
-  const barsRank = (items, n, d = 2) => rows(items.slice(0, n), (t, i) => h('li', 'row', th(t.img, ''), h('div', 'nm', h('strong', '', `${i + 1}. ${t.name}`), h('span', '', t.sub), meter(t.v, items[0].v)), h('b', 'n', String(t.v))), d);
+  const barsRank = (items, n, d = 2) => rows(items.slice(0, n), (t, i) => h('li', 'row', th(t.img, ''), h('div', 'nm', h('strong', '', `${place(items, i)}. ${t.name}`), h('span', '', t.sub), meter(t.v, items[0].v)), h('b', 'n', String(t.v))), d);
   const heroBars = items => [rise(h('figure', 'hero sm', pic(items[0].img, items[0].name), h('span', 'n1', '#1'), h('figcaption', '', h('b', '', items[0].name), h('span', '', `${items[0].sub} · ${items[0].say}`))), 2),
-    rows(items.slice(1, 7), (t, i) => h('li', 'row', th(t.img, ''), h('div', 'nm', h('strong', '', `${i + 2}. ${t.name}`), meter(t.v, items[0].v)), h('b', 'n', String(t.v))))];
+    rows(items.slice(1, 7), (t, i) => h('li', 'row', th(t.img, ''), h('div', 'nm', h('strong', '', `${place(items, i + 1)}. ${t.name}`), meter(t.v, items[0].v)), h('b', 'n', String(t.v))))];
   const vinyl = items => [rise(h('div', 'vinyl', h('div', 'disc', pic(items[0].img, items[0].name)), h('div', '', h('small', '', '#1'), h('b', '', items[0].name), h('span', '', items[0].sub), h('em', '', items[0].say))), 2),
-    rows(items.slice(1, 7), (t, i) => h('li', 'row', th(t.img, '', 'th r'), nm(`${i + 2}. ${t.name}`, t.sub), h('b', 'n', String(t.v))))];
-  const grid6 = items => [h('div', 'tiles', ...items.slice(0, 6).map((t, i) => rise(h('div', 'tile', pic(t.img, t.name), h('span', 'n1', '#' + (i + 1)), h('div', '', h('b', '', t.name), h('em', '', `${t.sub} · ${t.say}`))), 2 + i)))];
+    rows(items.slice(1, 7), (t, i) => h('li', 'row', th(t.img, '', 'th r'), nm(`${place(items, i + 1)}. ${t.name}`, t.sub), h('b', 'n', String(t.v))))];
+  const grid6 = items => [h('div', 'tiles', ...items.slice(0, 6).map((t, i) => rise(h('div', 'tile', pic(t.img, t.name), h('span', 'n1', '#' + place(items, i)), h('div', '', h('b', '', t.name), h('em', '', `${t.sub} · ${t.say}`))), 2 + i)))];
   const sideHero = items => [rise(h('div', 'side-hero', th(items[0].img, items[0].name, 'cover'), h('div', '', h('small', 'kicker', '#1'), h('b', '', items[0].name), h('span', '', items[0].sub), h('em', '', items[0].say))), 2),
-    rows(items.slice(1, 8), (t, i) => h('li', 'row', th(t.img, ''), nm(`${i + 2}. ${t.name}`, t.sub), h('b', 'n', String(t.v))))];
+    rows(items.slice(1, 8), (t, i) => h('li', 'row', th(t.img, ''), nm(`${place(items, i + 1)}. ${t.name}`, t.sub), h('b', 'n', String(t.v))))];
   const podium = items => [rise(h('div', 'podium', ...[1, 0, 2].map(k => { const t = items[k]; if (!t) return h('div');
-      return h('div', 'step s' + (k + 1), h('div', 'face-w', th(t.img, '', 'face'), h('i', 'medal', String(k + 1))), h('b', '', t.name), t.grp && h('small', '', t.grp), h('div', 'block', h('strong', '', String(k + 1)), h('span', '', t.say))); })), 2),
-    rows(items.slice(3, 8), (t, i) => h('li', 'row', th(t.img, '', 'th r'), nm(`${i + 4}. ${t.name}`, t.sub), h('b', 'n', String(t.v))))];
+      return h('div', 'step s' + (k + 1), h('div', 'face-w', th(t.img, '', 'face'), h('i', 'medal', String(place(items, k)))), h('b', '', t.name), t.grp && h('small', '', t.grp), h('div', 'block', h('strong', '', String(place(items, k))), h('span', '', t.say))); })), 2),
+    rows(items.slice(3, 8), (t, i) => h('li', 'row', th(t.img, '', 'th r'), nm(`${place(items, i + 3)}. ${t.name}`, t.sub), h('b', 'n', String(t.v))))];
 
   // 1. The year in numbers
   const idolTop = w.idols; // summed over the nominations about one idol
-  const bare = t => t.stage || t.name, lead = n => n.top.filter(t => t.votes === n.top[0].votes); // lead gives the winners, more than one on a tie
-  const won2 = n => { const l = n?.top.length ? lead(n) : []; return l.length && l.length <= 2 && n.top.length > l.length ? l : null; }; // one or two winners, ahead of everyone else by a vote at least
+  const bare = t => t.stage || t.name, lead = n => n.top.filter(t => n.ranked ? t.points === n.top[0].points : t.votes === n.top[0].votes); // lead gives the winners, more than one on a tie. Ranked nominations go by points, like the results
+  const won2 = n => { const l = n?.top.length ? lead(n) : []; return l.length && l.length <= 2 && n.top.length > l.length ? l : null; }; // one or two winners, ahead of everyone else
   add(rise(h('p', 'kicker', 'kpopmaxxing wrapped'), 0), rise(h('h1', 'big', 'Наш 2026 в k‑pop'), 1),
     rise(h('div', 'stats', h('div', 'wide', h('b', 'huge', String(w.forms)), plural(w.forms, 'анкета', 'анкеты', 'анкет')),
       h('div', '', h('b', '', String(answers)), plural(answers, 'ответ', 'ответа', 'ответов')),
@@ -212,7 +213,8 @@ function build(w) {
       h('div', 'faces', ...m.names.slice(0, 8).map(n => th(artImg[n], '', 'face-s')))), 2));
 
   // The summary card, like the last Spotify Wrapped slide.
-  const best = id => { const l = wins(nom[id]); return l && h('div', '', h('small', '', one(nom[id].title)), h('b', '', l.map(t => t.name).join(' · ')), l[0].artist && h('span', '', [...new Set(l.map(t => t.artist))].join(' · '))); };
+  const ONE = { albums: 'Альбом года', tracks: 'Лучший трек' }; // a single winner under a plural title reads wrong
+  const best = id => { const l = wins(nom[id]); return l && h('div', '', h('small', '', l.length === 1 && ONE[id] || one(nom[id].title)), h('b', '', l.map(t => t.name).join(' · ')), l[0].artist && h('span', '', [...new Set(l.map(t => t.artist))].join(' · '))); };
   const details = h('a', 'primary', 'Подробные данные'); details.href = ADMIN ? `/admin/${ADMIN}/wrapped/details` : '/wrapped/details';
   const again = h('button', 'ghost', 'Смотреть заново'); again.type = 'button'; again.onclick = () => go(0);
   const home = h('a', 'ghost', 'К анкетам'); home.href = ADMIN ? `/admin/${ADMIN}` : '/forms';
