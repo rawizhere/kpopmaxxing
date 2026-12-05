@@ -75,7 +75,6 @@
     .side { position: static; max-height: none; overflow: visible; flex: 1 1 100%; max-width: none; min-width: 0; gap: 6px; padding-right: 0; }
     .side .label { display: none; }
     .author { padding: 0 0 4px; }
-    .author .img { width: 56px; }
     .author .cap { max-width: 220px; }
     #cats { flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 2px; scrollbar-width: none; }
     #cats::-webkit-scrollbar { display: none; }
@@ -117,7 +116,7 @@
   .tools { position: absolute; right: 4px; top: 4px; left: 4px; display: none; flex-wrap: wrap; justify-content: flex-end; gap: 4px; z-index: 2; }
   .img.has:hover .tools, .img.active .tools, .img:focus-within .tools { display: flex; }
   .tools button { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: rgba(14,11,20,.85); color: #fff; font-size: 0.875rem; line-height: 1; cursor: pointer; }
-  .tools button:last-child { margin-left: 4px; }
+  .tools button:last-child { margin-left: 4px; } .tracks .tools button:last-child { margin-left: 0; } /* a 64px cover fits two rows of two only without the gap */
   .tools button:hover { background: var(--pink); color: #1A0A14; }
   .ac-menu { position: fixed; z-index: 60; background: #1B1526; border: 1px solid #3A3148; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.55); padding: 4px; display: none; flex-direction: column; gap: 2px; max-height: 260px; overflow-y: auto; }
   .ac-menu.open { display: flex; }
